@@ -17,6 +17,7 @@ const state = {
   dishes: [],
   bought: {},
   excludedDishes: {},
+  collapsedCategories: {},
   units: [],
   activeTab: 'dishes',
 };
@@ -75,6 +76,9 @@ function load() {
     state.excludedDishes = data.excludedDishes && typeof data.excludedDishes === 'object'
       ? data.excludedDishes
       : {};
+    state.collapsedCategories = data.collapsedCategories && typeof data.collapsedCategories === 'object'
+      ? data.collapsedCategories
+      : {};
     state.units = Array.isArray(data.units) && data.units.length
       ? data.units
       : DEFAULT_UNITS.map(u => ({ ...u }));
@@ -90,6 +94,7 @@ function save() {
       dishes: state.dishes,
       bought: state.bought,
       excludedDishes: state.excludedDishes,
+      collapsedCategories: state.collapsedCategories,
       units: state.units,
     }));
   } catch (e) {
@@ -426,6 +431,7 @@ function createDishCard(dish) {
       else state.excludedDishes[dish.id] = true;
       save();
       card.classList.toggle('dish-disabled', !e.target.checked);
+      refreshSelectionCheckboxes();
     },
   });
 
@@ -477,6 +483,36 @@ function createDishCard(dish) {
   return card;
 }
 
+function refreshSelectionCheckboxes() {
+  // «Выбрать всё»
+  const total = state.dishes.length;
+  const selected = state.dishes.filter(d => isDishSelected(d.id)).length;
+
+  const selectAllCb = document.querySelector('.select-all-check');
+  if (selectAllCb) {
+    selectAllCb.checked = selected === total && total > 0;
+    selectAllCb.indeterminate = selected > 0 && selected < total;
+  }
+  const selectAllLabel = document.querySelector('.select-all-label');
+  if (selectAllLabel) {
+    selectAllLabel.textContent = (selected === total || selected === 0)
+      ? 'Выбрать всё'
+      : `Выбрано ${selected} из ${total}`;
+  }
+
+  // Чекбоксы категорий
+  document.querySelectorAll('.dish-group').forEach(groupEl => {
+    const dishCbs = groupEl.querySelectorAll('.dish-check');
+    const groupTotal = dishCbs.length;
+    const groupSelected = Array.from(dishCbs).filter(cb => cb.checked).length;
+    const groupCb = groupEl.querySelector('.dish-group-check');
+    if (groupCb) {
+      groupCb.checked = groupSelected === groupTotal && groupTotal > 0;
+      groupCb.indeterminate = groupSelected > 0 && groupSelected < groupTotal;
+    }
+  });
+}
+
 function renderDishes() {
   const list = document.getElementById('dishes-list');
   list.innerHTML = '';
@@ -486,20 +522,53 @@ function renderDishes() {
     return;
   }
 
-  // Группируем по категориям
+  // «Выбрать всё»
+  const total = state.dishes.length;
+  const selected = state.dishes.filter(d => isDishSelected(d.id)).length;
+
+  const selectAllCb = el('input', {
+    type: 'checkbox',
+    class: 'select-all-check',
+    onchange: (e) => {
+      if (e.target.checked) {
+        state.excludedDishes = {};
+      } else {
+        for (const d of state.dishes) state.excludedDishes[d.id] = true;
+      }
+      save();
+      renderDishes();
+    },
+  });
+  selectAllCb.checked = selected === total && total > 0;
+  selectAllCb.indeterminate = selected > 0 && selected < total;
+
+  const selectAllLabelText = (selected === total || selected === 0)
+    ? 'Выбрать всё'
+    : `Выбрано ${selected} из ${total}`;
+
+  list.append(el('label', { class: 'select-all-row' },
+    selectAllCb,
+    el('span', { class: 'select-all-label' }, selectAllLabelText),
+  ));
+
+  // Группировка по категориям
   const groups = new Map();
   for (const dish of state.dishes) {
     const cat = (dish.category || '').trim();
     const norm = cat ? normalizeName(cat) : '';
     let group = groups.get(norm);
     if (!group) {
-      group = { name: cat, dishes: [] };
+      group = { name: cat, norm, dishes: [] };
       groups.set(norm, group);
     }
     group.dishes.push(dish);
   }
 
-  // Сортируем группы: «Без категории» последняя, остальные по алфавиту
+  // Чистим collapsedCategories от исчезнувших категорий
+  for (const key of Object.keys(state.collapsedCategories)) {
+    if (!groups.has(key)) delete state.collapsedCategories[key];
+  }
+
   const sortedGroups = [...groups.entries()].sort((a, b) => {
     const aEmpty = a[1].name === '';
     const bEmpty = b[1].name === '';
@@ -508,23 +577,59 @@ function renderDishes() {
   });
 
   for (const [, group] of sortedGroups) {
-    // Блюда внутри группы — по алфавиту
     group.dishes.sort((a, b) => a.name.localeCompare(b.name, 'ru'));
 
-    const groupEl = el('div', { class: 'dish-group' });
+    const groupSelected = group.dishes.filter(d => isDishSelected(d.id)).length;
+    const groupTotal = group.dishes.length;
+    const collapsed = !!state.collapsedCategories[group.norm];
 
-    const showHeader = group.name !== '' || sortedGroups.length > 1;
-    if (showHeader) {
-      groupEl.append(el('div', { class: 'dish-group-header' },
-        el('span', { class: 'dish-group-name' }, group.name || 'Без категории'),
-        el('span', { class: 'dish-group-count' }, `(${group.dishes.length})`),
-      ));
-    }
+    const groupEl = el('div', {
+      class: 'dish-group' + (collapsed ? ' collapsed' : ''),
+    });
 
+    const groupCb = el('input', {
+      type: 'checkbox',
+      class: 'dish-group-check',
+      'aria-label': `Включить категорию «${group.name || 'Без категории'}»`,
+      onchange: (e) => {
+        if (e.target.checked) {
+          for (const d of group.dishes) delete state.excludedDishes[d.id];
+        } else {
+          for (const d of group.dishes) state.excludedDishes[d.id] = true;
+        }
+        save();
+        renderDishes();
+      },
+    });
+    groupCb.checked = groupSelected === groupTotal && groupTotal > 0;
+    groupCb.indeterminate = groupSelected > 0 && groupSelected < groupTotal;
+
+    const toggleBtn = el('button', {
+      type: 'button',
+      class: 'dish-group-toggle',
+      'aria-expanded': String(!collapsed),
+      onclick: () => {
+        const nowCollapsed = !state.collapsedCategories[group.norm];
+        if (nowCollapsed) state.collapsedCategories[group.norm] = true;
+        else delete state.collapsedCategories[group.norm];
+        save();
+        groupEl.classList.toggle('collapsed', nowCollapsed);
+        toggleBtn.setAttribute('aria-expanded', String(!nowCollapsed));
+      },
+    },
+      el('span', { class: 'dish-group-arrow' }, '▾'),
+      el('span', { class: 'dish-group-name' }, group.name || 'Без категории'),
+      el('span', { class: 'dish-group-count' }, `(${groupTotal})`),
+    );
+
+    const header = el('div', { class: 'dish-group-header' }, groupCb, toggleBtn);
+
+    const body = el('div', { class: 'dish-group-body' });
     for (const dish of group.dishes) {
-      groupEl.append(createDishCard(dish));
+      body.append(createDishCard(dish));
     }
 
+    groupEl.append(header, body);
     list.append(groupEl);
   }
 }
