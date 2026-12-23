@@ -29,12 +29,21 @@ body {
 }
 
 .app-header {
+  position: relative;
   background: var(--primary);
   color: #fff;
   padding: 12px 16px;
   font-size: 17px;
   font-weight: 600;
   text-align: center;
+}
+
+.header-btn {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 20px;
 }
 
 main {
@@ -100,22 +109,102 @@ button { font-family: inherit; cursor: pointer; }
 
 #add-dish-btn { width: 100%; margin-top: 4px; }
 
+/* ---------- Карточка блюда ---------- */
 .dish-card {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  width: 100%;
-  text-align: left;
+  align-items: center;
+  gap: 10px;
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 14px 16px;
+  padding: 12px 14px;
   margin-bottom: 10px;
-  color: var(--text);
 }
-.dish-card:active { background: #edf2f7; }
+
+.dish-check {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  accent-color: var(--primary);
+  cursor: pointer;
+  margin: 0;
+}
+
+.dish-card-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: none;
+  border: none;
+  padding: 0;
+  text-align: left;
+  color: var(--text);
+  cursor: pointer;
+  min-width: 0;
+  font-family: inherit;
+}
+.dish-card-body:active { opacity: 0.6; }
+
 .dish-name { font-size: 16px; font-weight: 600; }
 .dish-summary { font-size: 13px; color: var(--muted); }
+
+.dish-card.dish-disabled .dish-name,
+.dish-card.dish-disabled .dish-summary {
+  opacity: 0.45;
+}
+
+/* Множитель порций */
+.dish-multiplier {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.mult-symbol {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+  user-select: none;
+}
+
+.mult-input {
+  width: 56px;
+  padding: 8px 6px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 15px;
+  font-family: inherit;
+  text-align: center;
+  background: var(--card);
+  color: var(--text);
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.mult-input:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px rgba(47, 133, 90, 0.2);
+}
+
+.mult-input::-webkit-outer-spin-button,
+.mult-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.dish-card.has-multiplier .mult-input {
+  background: #f0faf4;
+  border-color: var(--primary);
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.dish-card.has-multiplier .mult-symbol {
+  color: var(--primary);
+}
 
 .empty {
   text-align: center;
@@ -125,6 +214,7 @@ button { font-family: inherit; cursor: pointer; }
   font-size: 15px;
 }
 
+/* ---------- Список покупок ---------- */
 #shopping-list { display: flex; flex-direction: column; gap: 8px; }
 
 .shopping-item {
@@ -151,6 +241,7 @@ button { font-family: inherit; cursor: pointer; }
 }
 .badge { color: #d69e2e; font-size: 16px; flex-shrink: 0; }
 
+/* ---------- Модальное окно ---------- */
 .modal {
   position: fixed;
   inset: 0;
@@ -228,6 +319,14 @@ button { font-family: inherit; cursor: pointer; }
   margin: 20px 0 10px;
 }
 
+.hint {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0 0 12px;
+  line-height: 1.45;
+}
+
+/* ---------- Строка ингредиента ---------- */
 .ingredient-row {
   display: grid;
   grid-template-columns: 1fr 1fr 40px;
@@ -276,6 +375,45 @@ button { font-family: inherit; cursor: pointer; }
   justify-content: center;
 }
 
+/* ---------- Строка единицы (настройки) ---------- */
+.unit-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 40px;
+  grid-template-areas:
+    "label label label"
+    "base factor remove";
+  gap: 6px;
+  margin-bottom: 8px;
+  padding: 8px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.unit-row input,
+.unit-row select {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 15px;
+  font-family: inherit;
+  background: var(--card);
+  color: var(--text);
+  min-width: 0;
+}
+
+.unit-row input:disabled,
+.unit-row select:disabled {
+  background: #f7fafc;
+  color: var(--muted);
+}
+
+.unit-label  { grid-area: label; }
+.unit-base   { grid-area: base; }
+.unit-factor { grid-area: factor; }
+
+/* ---------- Автодополнение ---------- */
 .suggestions {
   position: absolute;
   top: 100%;

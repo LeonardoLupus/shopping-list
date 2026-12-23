@@ -1,25 +1,28 @@
-// ---------- Единицы измерения ----------
-// 1 стакан = 250 мл, 1 ст.л. = 15 мл, 1 ч.л. = 5 мл — стандартные допущения.
-const UNITS = {
-  g:     { family: 'mass',   toBase: 1,    label: 'г' },
-  kg:    { family: 'mass',   toBase: 1000, label: 'кг' },
-  ml:    { family: 'volume', toBase: 1,    label: 'мл' },
-  tsp:   { family: 'volume', toBase: 5,    label: 'ч. л.' },
-  tbsp:  { family: 'volume', toBase: 15,   label: 'ст. л.' },
-  glass: { family: 'volume', toBase: 250,  label: 'стакан' },
-  pcs:   { family: 'count',  toBase: 1,    label: 'шт' },
-};
+// ---------- Единицы измерения по умолчанию ----------
+const DEFAULT_UNITS = [
+  { id: 'g',     label: 'г',       baseId: null,   factor: 1,    builtin: true },
+  { id: 'kg',    label: 'кг',      baseId: 'g',    factor: 1000, builtin: true },
+  { id: 'ml',    label: 'мл',      baseId: null,   factor: 1,    builtin: true },
+  { id: 'l',     label: 'л',       baseId: 'ml',   factor: 1000, builtin: true },
+  { id: 'tsp',   label: 'ч. л.',   baseId: 'ml',   factor: 5,    builtin: true },
+  { id: 'tbsp',  label: 'ст. л.',  baseId: 'ml',   factor: 15,   builtin: true },
+  { id: 'glass', label: 'стакан',  baseId: 'ml',   factor: 250,  builtin: true },
+  { id: 'pcs',   label: 'шт',      baseId: null,   factor: 1,    builtin: true },
+];
 
 const STORAGE_KEY = 'shopping-list-v1';
 
 // ---------- Состояние ----------
 const state = {
-  dishes: [],   // [{ id, name, ingredients: [{ id, name, amount, unit }] }]
-  bought: {},   // { 'мука|mass': true }
+  dishes: [],
+  bought: {},
+  excludedDishes: {},
+  units: [],
   activeTab: 'dishes',
 };
 
-let editing = null; // редактируемое блюдо (копия) или null
+let editing = null;        // редактируемое блюдо
+let editingUnits = null;   // редактируемый набор единиц
 
 // ---------- Утилиты ----------
 function uuid() {
@@ -62,12 +65,22 @@ function round2(n) {
 function load() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return;
+    if (!raw) {
+      state.units = DEFAULT_UNITS.map(u => ({ ...u }));
+      return;
+    }
     const data = JSON.parse(raw);
     state.dishes = Array.isArray(data.dishes) ? data.dishes : [];
     state.bought = data.bought && typeof data.bought === 'object' ? data.bought : {};
+    state.excludedDishes = data.excludedDishes && typeof data.excludedDishes === 'object'
+      ? data.excludedDishes
+      : {};
+    state.units = Array.isArray(data.units) && data.units.length
+      ? data.units
+      : DEFAULT_UNITS.map(u => ({ ...u }));
   } catch (e) {
     console.error('Ошибка загрузки:', e);
+    state.units = DEFAULT_UNITS.map(u => ({ ...u }));
   }
 }
 
@@ -76,10 +89,48 @@ function save() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
       dishes: state.dishes,
       bought: state.bought,
+      excludedDishes: state.excludedDishes,
+      units: state.units,
     }));
   } catch (e) {
     console.error('Ошибка сохранения:', e);
   }
+}
+
+// ---------- Единицы ----------
+function getUnit(id) {
+  return state.units.find(u => u.id === id) || null;
+}
+
+function getRootId(unitId) {
+  let u = getUnit(unitId);
+  let guard = 0;
+  while (u && u.baseId && guard++ < 100) {
+    u = getUnit(u.baseId);
+  }
+  return u ? u.id : unitId;
+}
+
+function getFactorToRoot(unitId) {
+  let factor = 1;
+  let u = getUnit(unitId);
+  let guard = 0;
+  while (u && u.baseId && guard++ < 100) {
+    factor *= u.factor;
+    u = getUnit(u.baseId);
+  }
+  return factor;
+}
+
+// ---------- Выбор блюд и множитель ----------
+function isDishSelected(dishId) {
+  return !state.excludedDishes[dishId];
+}
+
+function dishMultiplier(dish) {
+  return (typeof dish.multiplier === 'number' && dish.multiplier > 0)
+    ? dish.multiplier
+    : 1;
 }
 
 // ---------- Агрегация ----------
@@ -87,32 +138,39 @@ function aggregate() {
   const map = new Map();
 
   for (const dish of state.dishes) {
+    if (!isDishSelected(dish.id)) continue;
+    const mult = dishMultiplier(dish);
+
     for (const ing of dish.ingredients || []) {
       const name = (ing.name || '').trim();
       const amount = parseFloat(ing.amount);
-      const unit = UNITS[ing.unit];
-      if (!name || !(amount > 0) || !unit) continue;
+      if (!name || !(amount > 0)) continue;
+
+      const unit = getUnit(ing.unit);
+      if (!unit) continue;
+
+      const rootId = getRootId(ing.unit);
+      const factor = getFactorToRoot(ing.unit);
 
       const norm = normalizeName(name);
-      const key = `${norm}|${unit.family}`;
+      const key = `${norm}|${rootId}`;
 
       let entry = map.get(key);
       if (!entry) {
-        entry = { key, name, norm, family: unit.family, amount: 0 };
+        entry = { key, name, norm, rootId, amount: 0 };
         map.set(key, entry);
       }
-      entry.amount += amount * unit.toBase;
+      entry.amount += amount * factor * mult;
     }
   }
 
-  // Один и тот же ингредиент в разных семействах (г vs стаканы) — помечаем
-  const families = new Map();
+  const roots = new Map();
   for (const it of map.values()) {
-    if (!families.has(it.norm)) families.set(it.norm, new Set());
-    families.get(it.norm).add(it.family);
+    if (!roots.has(it.norm)) roots.set(it.norm, new Set());
+    roots.get(it.norm).add(it.rootId);
   }
   const items = [...map.values()];
-  for (const it of items) it.mixed = families.get(it.norm).size > 1;
+  for (const it of items) it.mixed = roots.get(it.norm).size > 1;
 
   items.sort((a, b) => a.name.localeCompare(b.name, 'ru'));
   return items;
@@ -120,13 +178,22 @@ function aggregate() {
 
 function formatAmount(item) {
   const a = item.amount;
-  if (item.family === 'mass') {
-    return a >= 1000 ? `${round2(a / 1000)} кг` : `${round2(a)} г`;
+  const rootId = item.rootId;
+  const root = getUnit(rootId);
+
+  if (rootId === 'g') {
+    const kg = getUnit('kg');
+    if (kg && getRootId('kg') === 'g' && getFactorToRoot('kg') === 1000 && a >= 1000) {
+      return `${round2(a / 1000)} ${kg.label}`;
+    }
+  } else if (rootId === 'ml') {
+    const l = getUnit('l');
+    if (l && getRootId('l') === 'ml' && getFactorToRoot('l') === 1000 && a >= 1000) {
+      return `${round2(a / 1000)} ${l.label}`;
+    }
   }
-  if (item.family === 'volume') {
-    return a >= 1000 ? `${round2(a / 1000)} л` : `${round2(a)} мл`;
-  }
-  return `${round2(a)} шт`;
+
+  return `${round2(a)} ${root ? root.label : rootId}`;
 }
 
 // ---------- Автодополнение ----------
@@ -144,7 +211,7 @@ function buildIngredientIndex(excludeId) {
       entry = { name, norm, unitCounts: {} };
       map.set(norm, entry);
     }
-    if (ing.unit && UNITS[ing.unit]) {
+    if (ing.unit && getUnit(ing.unit)) {
       entry.unitCounts[ing.unit] = (entry.unitCounts[ing.unit] || 0) + 1;
     }
   };
@@ -162,7 +229,7 @@ function bestUnit(entry) {
   let best = null;
   let max = 0;
   for (const [unit, count] of Object.entries(entry.unitCounts)) {
-    if (count > max && UNITS[unit]) {
+    if (count > max && getUnit(unit)) {
       max = count;
       best = unit;
     }
@@ -191,7 +258,7 @@ function findSuggestions(query, excludeId, limit = 8) {
   return results.slice(0, limit);
 }
 
-// ---------- Рендер ----------
+// ---------- Рендер: блюда ----------
 function renderDishes() {
   const list = document.getElementById('dishes-list');
   list.innerHTML = '';
@@ -206,37 +273,106 @@ function renderDishes() {
     const summary = count
       ? `${count} ${plural(count, 'ингредиент', 'ингредиента', 'ингредиентов')}`
       : 'без ингредиентов';
+    const selected = isDishSelected(dish.id);
+    const mult = dishMultiplier(dish);
 
-    list.append(el('button', {
-      class: 'dish-card',
+    const card = el('div', {
+      class: 'dish-card' + (selected ? '' : ' dish-disabled') +
+             (mult !== 1 ? ' has-multiplier' : ''),
+    });
+
+    const checkbox = el('input', {
+      type: 'checkbox',
+      class: 'dish-check',
+      checked: selected,
+      'aria-label': `Включить «${dish.name}» в список покупок`,
+      onchange: (e) => {
+        if (e.target.checked) delete state.excludedDishes[dish.id];
+        else state.excludedDishes[dish.id] = true;
+        save();
+        card.classList.toggle('dish-disabled', !e.target.checked);
+      },
+    });
+
+    const body = el('button', {
       type: 'button',
+      class: 'dish-card-body',
       onclick: () => openDishModal(dish),
     },
       el('span', { class: 'dish-name' }, dish.name),
       el('span', { class: 'dish-summary' }, summary),
-    ));
+    );
+
+    const multInput = el('input', {
+      class: 'mult-input',
+      type: 'number',
+      inputmode: 'decimal',
+      min: '0.01',
+      step: 'any',
+      value: String(mult),
+      'aria-label': `Количество порций для «${dish.name}»`,
+      onfocus: (e) => e.target.select(),
+      oninput: (e) => {
+        const raw = e.target.value;
+        const v = parseFloat(raw);
+        if (raw !== '' && Number.isFinite(v) && v > 0) {
+          dish.multiplier = v;
+          save();
+          card.classList.toggle('has-multiplier', v !== 1);
+        }
+      },
+      onblur: (e) => {
+        const raw = e.target.value;
+        const v = parseFloat(raw);
+        if (raw === '' || !Number.isFinite(v) || v <= 0) {
+          e.target.value = '1';
+          dish.multiplier = 1;
+          save();
+          card.classList.remove('has-multiplier');
+        }
+      },
+    });
+
+    const multWrap = el('div', { class: 'dish-multiplier' },
+      el('span', { class: 'mult-symbol' }, '×'),
+      multInput,
+    );
+
+    card.append(checkbox, body, multWrap);
+    list.append(card);
   }
 }
 
+// ---------- Рендер: покупки ----------
 function renderShopping() {
   const list = document.getElementById('shopping-list');
   list.innerHTML = '';
 
   const items = aggregate();
   if (!items.length) {
-    list.append(el('p', { class: 'empty' }, 'Список пуст. Добавьте блюда с ингредиентами.'));
+    let msg;
+    if (state.dishes.length === 0) {
+      msg = 'Список пуст. Добавьте блюда с ингредиентами.';
+    } else {
+      const selectedCount = state.dishes.filter(d => isDishSelected(d.id)).length;
+      msg = selectedCount === 0
+        ? 'Нет выбранных блюд. Отметьте галочками на вкладке «Блюда».'
+        : 'У выбранных блюд нет ингредиентов.';
+    }
+    list.append(el('p', { class: 'empty' }, msg));
     return;
   }
 
   for (const item of items) {
-    const checked = !!state.bought[item.key];
+    const roundedAmount = round2(item.amount);
+    const checked = state.bought[item.key] === roundedAmount;
     const li = el('div', { class: 'shopping-item' + (checked ? ' bought' : '') });
 
     const cb = el('input', {
       type: 'checkbox',
       checked,
       onchange: (e) => {
-        if (e.target.checked) state.bought[item.key] = true;
+        if (e.target.checked) state.bought[item.key] = roundedAmount;
         else delete state.bought[item.key];
         save();
         li.classList.toggle('bought', e.target.checked);
@@ -252,7 +388,7 @@ function renderShopping() {
     if (item.mixed) {
       li.append(el('span', {
         class: 'badge',
-        title: 'Ингредиент указан в разных единицах (например, граммы и стаканы). Сложить без плотности нельзя.',
+        title: 'Ингредиент указан в разных единицах. Сложить без плотности нельзя.',
       }, '⚠'));
     }
 
@@ -260,9 +396,10 @@ function renderShopping() {
   }
 }
 
-// ---------- Модальное окно блюда ----------
+// ---------- Модалка блюда ----------
 function newIngredient() {
-  return { id: uuid(), name: '', amount: '', unit: 'g' };
+  const defaultId = getUnit('g') ? 'g' : (state.units[0]?.id || '');
+  return { id: uuid(), name: '', amount: '', unit: defaultId };
 }
 
 function openDishModal(dish = null) {
@@ -271,9 +408,15 @@ function openDishModal(dish = null) {
       id: dish.id,
       name: dish.name,
       ingredients: (dish.ingredients || []).map(i => ({ ...i })),
+      multiplier: dishMultiplier(dish),
     };
   } else {
-    editing = { id: uuid(), name: '', ingredients: [newIngredient()] };
+    editing = {
+      id: uuid(),
+      name: '',
+      ingredients: [newIngredient()],
+      multiplier: 1,
+    };
   }
 
   document.getElementById('dish-name').value = editing.name;
@@ -298,7 +441,11 @@ function renderIngredients() {
 }
 
 function createIngredientRow(ing) {
-  // Для существующего ингредиента считаем, что единицу уже выбирал пользователь
+  if (!getUnit(ing.unit)) {
+    const rootUnit = state.units.find(u => !u.baseId) || state.units[0];
+    if (rootUnit) ing.unit = rootUnit.id;
+  }
+
   let unitManuallySet = !!ing.name;
   let activeIndex = -1;
   let currentSuggestions = [];
@@ -321,7 +468,6 @@ function createIngredientRow(ing) {
       if (nameInput.value.trim()) showSuggestions();
     },
     onblur: () => {
-      // Даём клику по подсказке сработать до скрытия
       setTimeout(hideSuggestions, 150);
     },
     onkeydown: (e) => {
@@ -364,9 +510,9 @@ function createIngredientRow(ing) {
       unitManuallySet = true;
     },
   });
-  for (const [key, u] of Object.entries(UNITS)) {
-    const opt = el('option', { value: key }, u.label);
-    if (key === ing.unit) opt.selected = true;
+  for (const u of state.units) {
+    const opt = el('option', { value: u.id }, u.label);
+    if (u.id === ing.unit) opt.selected = true;
     unitSelect.append(opt);
   }
 
@@ -396,6 +542,7 @@ function createIngredientRow(ing) {
 
     for (const { entry } of currentSuggestions) {
       const bu = bestUnit(entry);
+      const unitObj = bu ? getUnit(bu) : null;
       const li = el('li', {
         onpointerdown: (e) => {
           e.preventDefault();
@@ -403,7 +550,7 @@ function createIngredientRow(ing) {
         },
       },
         entry.name,
-        bu ? el('span', { class: 'sugg-hint' }, UNITS[bu].label) : null,
+        unitObj ? el('span', { class: 'sugg-hint' }, unitObj.label) : null,
       );
       suggestionsEl.append(li);
     }
@@ -431,7 +578,7 @@ function createIngredientRow(ing) {
     nameInput.value = entry.name;
     if (!unitManuallySet) {
       const bu = bestUnit(entry);
-      if (bu) {
+      if (bu && getUnit(bu)) {
         ing.unit = bu;
         unitSelect.value = bu;
       }
@@ -456,11 +603,12 @@ function saveDish() {
     const name = (ing.name || '').trim();
     const amount = parseFloat(ing.amount);
     if (!name || !(amount > 0)) continue;
+    if (!getUnit(ing.unit)) continue;
     cleaned.push({
       id: ing.id,
       name,
       amount,
-      unit: UNITS[ing.unit] ? ing.unit : 'g',
+      unit: ing.unit,
     });
   }
   editing.ingredients = cleaned;
@@ -477,10 +625,204 @@ function saveDish() {
 function deleteDish() {
   if (!editing) return;
   if (!confirm(`Удалить блюдо «${editing.name || 'без названия'}»?`)) return;
+  delete state.excludedDishes[editing.id];
   state.dishes = state.dishes.filter(d => d.id !== editing.id);
   save();
   closeDishModal();
   renderAll();
+}
+
+// ---------- Настройки ----------
+function openSettingsModal() {
+  editingUnits = state.units.map(u => ({ ...u }));
+  renderUnits();
+  document.getElementById('settings-modal').hidden = false;
+}
+
+function closeSettingsModal() {
+  editingUnits = null;
+  document.getElementById('settings-modal').hidden = true;
+}
+
+function renderUnits() {
+  const list = document.getElementById('units-list');
+  list.innerHTML = '';
+  for (const unit of editingUnits) {
+    list.append(createUnitRow(unit));
+  }
+}
+
+function countUnitUsages(unitId) {
+  let count = 0;
+  for (const dish of state.dishes) {
+    for (const ing of dish.ingredients || []) {
+      if (ing.unit === unitId) count++;
+    }
+  }
+  return count;
+}
+
+function createUnitRow(unit) {
+  const labelInput = el('input', {
+    class: 'unit-label',
+    type: 'text',
+    placeholder: 'Название',
+    value: unit.label || '',
+    oninput: (e) => { unit.label = e.target.value; },
+  });
+
+  const factorInput = el('input', {
+    class: 'unit-factor',
+    type: 'number',
+    inputmode: 'decimal',
+    min: '0',
+    step: 'any',
+    placeholder: '—',
+    value: unit.baseId ? String(unit.factor ?? '') : '',
+    oninput: (e) => {
+      const v = parseFloat(e.target.value);
+      if (!isNaN(v)) unit.factor = v;
+    },
+  });
+  if (!unit.baseId) factorInput.disabled = true;
+
+  const baseSelect = el('select', {
+    class: 'unit-base',
+    onchange: (e) => {
+      unit.baseId = e.target.value || null;
+      if (unit.baseId) {
+        factorInput.disabled = false;
+        if (!factorInput.value) {
+          if (!(unit.factor > 0)) unit.factor = 1;
+          factorInput.value = String(unit.factor);
+        }
+      } else {
+        factorInput.disabled = true;
+        factorInput.value = '';
+      }
+    },
+  });
+
+  const noneOpt = el('option', { value: '' }, '— базовая');
+  if (!unit.baseId) noneOpt.selected = true;
+  baseSelect.append(noneOpt);
+
+  for (const u of editingUnits) {
+    if (u.id === unit.id) continue;
+    const opt = el('option', { value: u.id }, u.label || '(без названия)');
+    if (u.id === unit.baseId) opt.selected = true;
+    baseSelect.append(opt);
+  }
+
+  if (unit.builtin) {
+    baseSelect.disabled = true;
+  }
+
+  const removeBtn = el('button', {
+    class: 'remove-row',
+    type: 'button',
+    'aria-label': 'Удалить единицу',
+    onclick: () => {
+      if (unit.builtin) return;
+
+      const dependents = editingUnits.filter(u => u.baseId === unit.id);
+      if (dependents.length) {
+        alert(`Нельзя удалить: на «${unit.label}» ссылаются другие единицы: ` +
+              dependents.map(u => u.label || '(без названия)').join(', '));
+        return;
+      }
+
+      const usages = countUnitUsages(unit.id);
+      if (usages > 0) {
+        alert(`Нельзя удалить: единица используется в ${usages} ` +
+              plural(usages, 'ингредиенте', 'ингредиентах', 'ингредиентах') + '.');
+        return;
+      }
+
+      editingUnits = editingUnits.filter(u => u.id !== unit.id);
+      row.remove();
+    },
+  }, '×');
+
+  if (unit.builtin) {
+    removeBtn.disabled = true;
+    removeBtn.style.visibility = 'hidden';
+  }
+
+  const row = el('div', { class: 'unit-row' },
+    labelInput, baseSelect, factorInput, removeBtn
+  );
+  return row;
+}
+
+function addUnit() {
+  const newUnit = {
+    id: uuid(),
+    label: '',
+    baseId: null,
+    factor: 1,
+    builtin: false,
+  };
+  editingUnits.push(newUnit);
+  const row = createUnitRow(newUnit);
+  document.getElementById('units-list').append(row);
+  row.querySelector('.unit-label').focus();
+}
+
+function validateUnits(units) {
+  const seenLabels = new Set();
+  for (const u of units) {
+    const label = (u.label || '').trim().toLowerCase();
+    if (!label) return 'Есть единица без названия.';
+    if (seenLabels.has(label)) return `Дублируется название единицы: «${u.label}».`;
+    seenLabels.add(label);
+  }
+
+  for (const u of units) {
+    if (u.baseId && !(u.factor > 0)) {
+      return `Единица «${u.label}»: коэффициент должен быть больше 0.`;
+    }
+  }
+
+  for (const u of units) {
+    if (!u.baseId) continue;
+    let cur = u;
+    const visited = new Set([u.id]);
+    let guard = 0;
+    while (cur.baseId && guard++ < 100) {
+      if (visited.has(cur.baseId)) {
+        return `Циклическая зависимость у единицы «${u.label}».`;
+      }
+      visited.add(cur.baseId);
+      cur = units.find(x => x.id === cur.baseId);
+      if (!cur) return `Единица «${u.label}» ссылается на несуществующую базовую.`;
+    }
+  }
+
+  return null;
+}
+
+function saveSettings() {
+  const err = validateUnits(editingUnits);
+  if (err) {
+    alert(err);
+    return;
+  }
+
+  state.units = editingUnits.map(u => ({ ...u }));
+  save();
+  closeSettingsModal();
+  renderAll();
+}
+
+function resetUnits() {
+  const ok = confirm(
+    'Сбросить единицы к стандартным? Все ваши единицы будут удалены. ' +
+    'Блюда, где использовались удалённые единицы, перестанут учитываться в списке покупок.'
+  );
+  if (!ok) return;
+  editingUnits = DEFAULT_UNITS.map(u => ({ ...u }));
+  renderUnits();
 }
 
 // ---------- Вкладки ----------
@@ -507,6 +849,12 @@ function init() {
   document.getElementById('modal-cancel').addEventListener('click', closeDishModal);
   document.getElementById('modal-save').addEventListener('click', saveDish);
   document.getElementById('delete-dish-btn').addEventListener('click', deleteDish);
+
+  document.getElementById('settings-btn').addEventListener('click', openSettingsModal);
+  document.getElementById('settings-cancel').addEventListener('click', closeSettingsModal);
+  document.getElementById('settings-save').addEventListener('click', saveSettings);
+  document.getElementById('add-unit-btn').addEventListener('click', addUnit);
+  document.getElementById('reset-units-btn').addEventListener('click', resetUnits);
 
   document.getElementById('add-ingredient-btn').addEventListener('click', () => {
     const ing = newIngredient();

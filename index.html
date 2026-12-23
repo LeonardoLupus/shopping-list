@@ -15,7 +15,10 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <header class="app-header">Список покупок</header>
+  <header class="app-header">
+    <span>Список покупок</span>
+    <button id="settings-btn" class="icon-btn header-btn" type="button" aria-label="Настройки">⚙</button>
+  </header>
 
   <main>
     <section id="dishes-view">
@@ -33,6 +36,7 @@
     <button type="button" data-tab="shopping">Покупки</button>
   </nav>
 
+  <!-- Модалка блюда -->
   <div id="dish-modal" class="modal" hidden>
     <div class="modal-content">
       <header class="modal-header">
@@ -50,6 +54,27 @@
         <div id="ingredients-list"></div>
         <button id="add-ingredient-btn" class="secondary" type="button">+ Ингредиент</button>
         <button id="delete-dish-btn" class="danger" type="button" hidden>Удалить блюдо</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модалка настроек -->
+  <div id="settings-modal" class="modal" hidden>
+    <div class="modal-content">
+      <header class="modal-header">
+        <button id="settings-cancel" class="icon-btn" type="button" aria-label="Назад">←</button>
+        <h2>Настройки</h2>
+        <button id="settings-save" class="primary" type="button">Сохранить</button>
+      </header>
+      <div class="modal-body">
+        <h3 class="section-title">Единицы измерения</h3>
+        <p class="hint">
+          Единица либо <b>базовая</b> (например, «г»), либо равна некоторому количеству
+          другой единицы (например, «кг» = 1000 «г»). Так задаются правила перевода.
+        </p>
+        <div id="units-list"></div>
+        <button id="add-unit-btn" class="secondary" type="button">+ Добавить единицу</button>
+        <button id="reset-units-btn" class="danger" type="button">Сбросить к стандартным</button>
       </div>
     </div>
   </div>
