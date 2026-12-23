@@ -196,7 +196,7 @@ function formatAmount(item) {
   return `${round2(a)} ${root ? root.label : rootId}`;
 }
 
-// ---------- Автодополнение ----------
+// ---------- Автодополнение ингредиентов ----------
 function buildIngredientIndex(excludeId) {
   const map = new Map();
 
@@ -258,7 +258,225 @@ function findSuggestions(query, excludeId, limit = 8) {
   return results.slice(0, limit);
 }
 
+// ---------- Автодополнение категорий ----------
+function getAllCategories() {
+  const counts = new Map();
+  for (const dish of state.dishes) {
+    const cat = (dish.category || '').trim();
+    if (!cat) continue;
+    const norm = normalizeName(cat);
+    let entry = counts.get(norm);
+    if (!entry) {
+      entry = { name: cat, count: 0 };
+      counts.set(norm, entry);
+    }
+    entry.count++;
+  }
+  return counts;
+}
+
+function findCategorySuggestions(query, limit = 8) {
+  const q = normalizeName(query);
+  const all = getAllCategories();
+
+  const results = [];
+  for (const [norm, entry] of all.entries()) {
+    let score = 0;
+    if (!q) score = 1;
+    else if (norm === q) score = 3;
+    else if (norm.startsWith(q)) score = 2;
+    else if (norm.includes(q)) score = 1;
+    if (score > 0) results.push({ entry, score });
+  }
+
+  results.sort((a, b) =>
+    b.score - a.score ||
+    b.entry.count - a.entry.count ||
+    a.entry.name.localeCompare(b.entry.name, 'ru')
+  );
+  return results.slice(0, limit).map(r => r.entry.name);
+}
+
+let _categoryListenersAttached = false;
+
+function setupCategoryAutocomplete() {
+  const input = document.getElementById('dish-category');
+  const wrap = input.parentElement;
+
+  let suggestionsEl = wrap.querySelector('.suggestions');
+  if (!suggestionsEl) {
+    suggestionsEl = el('ul', { class: 'suggestions', hidden: true });
+    wrap.append(suggestionsEl);
+  }
+
+  if (!_categoryListenersAttached) {
+    _categoryListenersAttached = true;
+    attachCategoryListeners(input, suggestionsEl);
+  }
+
+  input.value = editing ? (editing.category || '') : '';
+  suggestionsEl.hidden = true;
+  suggestionsEl.innerHTML = '';
+}
+
+function attachCategoryListeners(input, suggestionsEl) {
+  let activeIndex = -1;
+  let currentSuggestions = [];
+
+  function showSuggestions() {
+    currentSuggestions = findCategorySuggestions(input.value);
+    activeIndex = -1;
+    suggestionsEl.innerHTML = '';
+
+    if (!currentSuggestions.length) {
+      suggestionsEl.hidden = true;
+      return;
+    }
+
+    for (const cat of currentSuggestions) {
+      const li = el('li', {
+        onpointerdown: (e) => {
+          e.preventDefault();
+          pick(cat);
+        },
+      }, cat);
+      suggestionsEl.append(li);
+    }
+    suggestionsEl.hidden = false;
+  }
+
+  function hideSuggestions() {
+    suggestionsEl.hidden = true;
+    activeIndex = -1;
+    currentSuggestions = [];
+  }
+
+  function highlight() {
+    Array.from(suggestionsEl.children).forEach((li, i) => {
+      li.classList.toggle('active', i === activeIndex);
+    });
+    const active = suggestionsEl.children[activeIndex];
+    if (active && active.scrollIntoView) {
+      active.scrollIntoView({ block: 'nearest' });
+    }
+  }
+
+  function pick(cat) {
+    input.value = cat;
+    if (editing) editing.category = cat;
+    hideSuggestions();
+  }
+
+  input.addEventListener('input', () => {
+    if (editing) editing.category = input.value;
+    showSuggestions();
+  });
+
+  input.addEventListener('focus', () => {
+    showSuggestions();
+  });
+
+  input.addEventListener('blur', () => {
+    setTimeout(hideSuggestions, 150);
+  });
+
+  input.addEventListener('keydown', (e) => {
+    if (suggestionsEl.hidden) return;
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      activeIndex = Math.min(activeIndex + 1, currentSuggestions.length - 1);
+      highlight();
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      activeIndex = Math.max(activeIndex - 1, 0);
+      highlight();
+    } else if (e.key === 'Enter') {
+      if (currentSuggestions.length) {
+        e.preventDefault();
+        const idx = activeIndex >= 0 ? activeIndex : 0;
+        pick(currentSuggestions[idx]);
+      }
+    } else if (e.key === 'Escape') {
+      hideSuggestions();
+    }
+  });
+}
+
 // ---------- Рендер: блюда ----------
+function createDishCard(dish) {
+  const count = (dish.ingredients || []).length;
+  const summary = count
+    ? `${count} ${plural(count, 'ингредиент', 'ингредиента', 'ингредиентов')}`
+    : 'без ингредиентов';
+  const selected = isDishSelected(dish.id);
+  const mult = dishMultiplier(dish);
+
+  const card = el('div', {
+    class: 'dish-card' + (selected ? '' : ' dish-disabled') +
+           (mult !== 1 ? ' has-multiplier' : ''),
+  });
+
+  const checkbox = el('input', {
+    type: 'checkbox',
+    class: 'dish-check',
+    checked: selected,
+    'aria-label': `Включить «${dish.name}» в список покупок`,
+    onchange: (e) => {
+      if (e.target.checked) delete state.excludedDishes[dish.id];
+      else state.excludedDishes[dish.id] = true;
+      save();
+      card.classList.toggle('dish-disabled', !e.target.checked);
+    },
+  });
+
+  const body = el('button', {
+    type: 'button',
+    class: 'dish-card-body',
+    onclick: () => openDishModal(dish),
+  },
+    el('span', { class: 'dish-name' }, dish.name),
+    el('span', { class: 'dish-summary' }, summary),
+  );
+
+  const multInput = el('input', {
+    class: 'mult-input',
+    type: 'number',
+    inputmode: 'decimal',
+    min: '0.01',
+    step: 'any',
+    value: String(mult),
+    'aria-label': `Количество порций для «${dish.name}»`,
+    onfocus: (e) => e.target.select(),
+    oninput: (e) => {
+      const raw = e.target.value;
+      const v = parseFloat(raw);
+      if (raw !== '' && Number.isFinite(v) && v > 0) {
+        dish.multiplier = v;
+        save();
+        card.classList.toggle('has-multiplier', v !== 1);
+      }
+    },
+    onblur: (e) => {
+      const raw = e.target.value;
+      const v = parseFloat(raw);
+      if (raw === '' || !Number.isFinite(v) || v <= 0) {
+        e.target.value = '1';
+        dish.multiplier = 1;
+        save();
+        card.classList.remove('has-multiplier');
+      }
+    },
+  });
+
+  const multWrap = el('div', { class: 'dish-multiplier' },
+    el('span', { class: 'mult-symbol' }, '×'),
+    multInput,
+  );
+
+  card.append(checkbox, body, multWrap);
+  return card;
+}
+
 function renderDishes() {
   const list = document.getElementById('dishes-list');
   list.innerHTML = '';
@@ -268,78 +486,46 @@ function renderDishes() {
     return;
   }
 
+  // Группируем по категориям
+  const groups = new Map();
   for (const dish of state.dishes) {
-    const count = (dish.ingredients || []).length;
-    const summary = count
-      ? `${count} ${plural(count, 'ингредиент', 'ингредиента', 'ингредиентов')}`
-      : 'без ингредиентов';
-    const selected = isDishSelected(dish.id);
-    const mult = dishMultiplier(dish);
+    const cat = (dish.category || '').trim();
+    const norm = cat ? normalizeName(cat) : '';
+    let group = groups.get(norm);
+    if (!group) {
+      group = { name: cat, dishes: [] };
+      groups.set(norm, group);
+    }
+    group.dishes.push(dish);
+  }
 
-    const card = el('div', {
-      class: 'dish-card' + (selected ? '' : ' dish-disabled') +
-             (mult !== 1 ? ' has-multiplier' : ''),
-    });
+  // Сортируем группы: «Без категории» последняя, остальные по алфавиту
+  const sortedGroups = [...groups.entries()].sort((a, b) => {
+    const aEmpty = a[1].name === '';
+    const bEmpty = b[1].name === '';
+    if (aEmpty !== bEmpty) return aEmpty ? 1 : -1;
+    return a[1].name.localeCompare(b[1].name, 'ru');
+  });
 
-    const checkbox = el('input', {
-      type: 'checkbox',
-      class: 'dish-check',
-      checked: selected,
-      'aria-label': `Включить «${dish.name}» в список покупок`,
-      onchange: (e) => {
-        if (e.target.checked) delete state.excludedDishes[dish.id];
-        else state.excludedDishes[dish.id] = true;
-        save();
-        card.classList.toggle('dish-disabled', !e.target.checked);
-      },
-    });
+  for (const [, group] of sortedGroups) {
+    // Блюда внутри группы — по алфавиту
+    group.dishes.sort((a, b) => a.name.localeCompare(b.name, 'ru'));
 
-    const body = el('button', {
-      type: 'button',
-      class: 'dish-card-body',
-      onclick: () => openDishModal(dish),
-    },
-      el('span', { class: 'dish-name' }, dish.name),
-      el('span', { class: 'dish-summary' }, summary),
-    );
+    const groupEl = el('div', { class: 'dish-group' });
 
-    const multInput = el('input', {
-      class: 'mult-input',
-      type: 'number',
-      inputmode: 'decimal',
-      min: '0.01',
-      step: 'any',
-      value: String(mult),
-      'aria-label': `Количество порций для «${dish.name}»`,
-      onfocus: (e) => e.target.select(),
-      oninput: (e) => {
-        const raw = e.target.value;
-        const v = parseFloat(raw);
-        if (raw !== '' && Number.isFinite(v) && v > 0) {
-          dish.multiplier = v;
-          save();
-          card.classList.toggle('has-multiplier', v !== 1);
-        }
-      },
-      onblur: (e) => {
-        const raw = e.target.value;
-        const v = parseFloat(raw);
-        if (raw === '' || !Number.isFinite(v) || v <= 0) {
-          e.target.value = '1';
-          dish.multiplier = 1;
-          save();
-          card.classList.remove('has-multiplier');
-        }
-      },
-    });
+    const showHeader = group.name !== '' || sortedGroups.length > 1;
+    if (showHeader) {
+      groupEl.append(el('div', { class: 'dish-group-header' },
+        el('span', { class: 'dish-group-name' }, group.name || 'Без категории'),
+        el('span', { class: 'dish-group-count' }, `(${group.dishes.length})`),
+      ));
+    }
 
-    const multWrap = el('div', { class: 'dish-multiplier' },
-      el('span', { class: 'mult-symbol' }, '×'),
-      multInput,
-    );
+    for (const dish of group.dishes) {
+      groupEl.append(createDishCard(dish));
+    }
 
-    card.append(checkbox, body, multWrap);
-    list.append(card);
+    list.append(groupEl);
   }
 }
 
@@ -407,6 +593,7 @@ function openDishModal(dish = null) {
     editing = {
       id: dish.id,
       name: dish.name,
+      category: dish.category || '',
       ingredients: (dish.ingredients || []).map(i => ({ ...i })),
       multiplier: dishMultiplier(dish),
     };
@@ -414,6 +601,7 @@ function openDishModal(dish = null) {
     editing = {
       id: uuid(),
       name: '',
+      category: '',
       ingredients: [newIngredient()],
       multiplier: 1,
     };
@@ -423,6 +611,7 @@ function openDishModal(dish = null) {
   document.getElementById('modal-title').textContent = dish ? 'Редактировать блюдо' : 'Новое блюдо';
   document.getElementById('delete-dish-btn').hidden = !dish;
 
+  setupCategoryAutocomplete();
   renderIngredients();
   document.getElementById('dish-modal').hidden = false;
 }
@@ -593,6 +782,8 @@ function createIngredientRow(ing) {
 
 function saveDish() {
   editing.name = document.getElementById('dish-name').value.trim();
+  editing.category = document.getElementById('dish-category').value.trim();
+
   if (!editing.name) {
     alert('Введите название блюда');
     return;

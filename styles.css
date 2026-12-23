@@ -109,6 +109,30 @@ button { font-family: inherit; cursor: pointer; }
 
 #add-dish-btn { width: 100%; margin-top: 4px; }
 
+/* ---------- Группы блюд по категориям ---------- */
+.dish-group {
+  margin-bottom: 12px;
+}
+.dish-group:last-child {
+  margin-bottom: 0;
+}
+
+.dish-group-header {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 4px 4px 6px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.dish-group-count {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
 /* ---------- Карточка блюда ---------- */
 .dish-card {
   display: flex;
@@ -119,6 +143,10 @@ button { font-family: inherit; cursor: pointer; }
   border-radius: var(--radius);
   padding: 12px 14px;
   margin-bottom: 10px;
+}
+
+.dish-group .dish-card:last-child {
+  margin-bottom: 0;
 }
 
 .dish-check {
@@ -308,6 +336,10 @@ button { font-family: inherit; cursor: pointer; }
   font-family: inherit;
   background: var(--card);
   color: var(--text);
+}
+
+.category-wrap {
+  position: relative;
 }
 
 .section-title {
