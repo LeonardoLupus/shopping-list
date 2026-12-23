@@ -82,9 +82,25 @@
         <div id="units-list"></div>
         <button id="add-unit-btn" class="secondary" type="button">+ Добавить единицу</button>
         <button id="reset-units-btn" class="danger" type="button">Сбросить к стандартным</button>
+
+        <h3 class="section-title">Данные</h3>
+        <p class="hint">
+          Экспорт сохраняет данные в JSON-файл. Импорт блюд пропускает точные
+          дубликаты (то же название и тот же состав) и добавляет суффикс «(2)» к
+          блюдам с тем же названием, но другим составом. Импорт настроек заменяет
+          текущие единицы измерения.
+        </p>
+        <div class="data-actions">
+          <button id="export-units-btn" class="secondary" type="button">Экспорт настроек (единиц)</button>
+          <button id="import-units-btn" class="secondary" type="button">Импорт настроек (единиц)</button>
+          <button id="export-dishes-btn" class="secondary" type="button">Экспорт блюд</button>
+          <button id="import-dishes-btn" class="secondary" type="button">Импорт блюд</button>
+        </div>
       </div>
     </div>
   </div>
+
+  <input id="file-input" type="file" accept=".json,application/json" hidden>
 
   <script src="app.js"></script>
 </body>

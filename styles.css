@@ -207,8 +207,6 @@ button { font-family: inherit; cursor: pointer; }
   color: var(--muted);
 }
 
-.dish-group-body { }
-
 .dish-group.collapsed .dish-group-body {
   display: none;
 }
@@ -436,6 +434,12 @@ button { font-family: inherit; cursor: pointer; }
   color: var(--muted);
   margin: 0 0 12px;
   line-height: 1.45;
+}
+
+.data-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 /* ---------- Строка ингредиента ---------- */
