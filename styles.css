@@ -241,6 +241,7 @@ button { font-family: inherit; cursor: pointer; }
   border: 1px solid var(--border);
   border-radius: 10px;
 }
+
 .ingredient-row input,
 .ingredient-row select {
   width: 100%;
@@ -253,9 +254,15 @@ button { font-family: inherit; cursor: pointer; }
   color: var(--text);
   min-width: 0;
 }
-.ing-name { grid-area: name; }
+
+.ing-name-wrap {
+  grid-area: name;
+  position: relative;
+  min-width: 0;
+}
+
 .ing-amount { grid-area: amount; }
-.ing-unit { grid-area: unit; }
+.ing-unit   { grid-area: unit; }
 .remove-row {
   grid-area: remove;
   background: none;
@@ -267,4 +274,37 @@ button { font-family: inherit; cursor: pointer; }
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.suggestions {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  margin: 2px 0 0;
+  padding: 4px 0;
+  list-style: none;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  max-height: 220px;
+  overflow-y: auto;
+  z-index: 20;
+}
+.suggestions[hidden] { display: none; }
+.suggestions li {
+  padding: 10px 12px;
+  font-size: 15px;
+  color: var(--text);
+  cursor: pointer;
+}
+.suggestions li:hover,
+.suggestions li.active {
+  background: #edf2f7;
+}
+.sugg-hint {
+  color: var(--muted);
+  font-size: 12px;
+  margin-left: 8px;
 }

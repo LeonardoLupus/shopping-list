@@ -129,6 +129,68 @@ function formatAmount(item) {
   return `${round2(a)} шт`;
 }
 
+// ---------- Автодополнение ----------
+function buildIngredientIndex(excludeId) {
+  const map = new Map();
+
+  const add = (ing) => {
+    if (!ing || ing.id === excludeId) return;
+    const name = (ing.name || '').trim();
+    const norm = normalizeName(name);
+    if (!norm) return;
+
+    let entry = map.get(norm);
+    if (!entry) {
+      entry = { name, norm, unitCounts: {} };
+      map.set(norm, entry);
+    }
+    if (ing.unit && UNITS[ing.unit]) {
+      entry.unitCounts[ing.unit] = (entry.unitCounts[ing.unit] || 0) + 1;
+    }
+  };
+
+  for (const dish of state.dishes) {
+    for (const ing of dish.ingredients || []) add(ing);
+  }
+  if (editing) {
+    for (const ing of editing.ingredients) add(ing);
+  }
+  return map;
+}
+
+function bestUnit(entry) {
+  let best = null;
+  let max = 0;
+  for (const [unit, count] of Object.entries(entry.unitCounts)) {
+    if (count > max && UNITS[unit]) {
+      max = count;
+      best = unit;
+    }
+  }
+  return best;
+}
+
+function findSuggestions(query, excludeId, limit = 8) {
+  const q = normalizeName(query);
+  if (!q) return [];
+
+  const index = buildIngredientIndex(excludeId);
+  const results = [];
+
+  for (const entry of index.values()) {
+    let score = 0;
+    if (entry.norm === q) score = 3;
+    else if (entry.norm.startsWith(q)) score = 2;
+    else if (entry.norm.includes(q)) score = 1;
+    if (score > 0) results.push({ entry, score });
+  }
+
+  results.sort((a, b) =>
+    b.score - a.score || a.entry.name.localeCompare(b.entry.name, 'ru')
+  );
+  return results.slice(0, limit);
+}
+
 // ---------- Рендер ----------
 function renderDishes() {
   const list = document.getElementById('dishes-list');
@@ -236,12 +298,52 @@ function renderIngredients() {
 }
 
 function createIngredientRow(ing) {
+  // Для существующего ингредиента считаем, что единицу уже выбирал пользователь
+  let unitManuallySet = !!ing.name;
+  let activeIndex = -1;
+  let currentSuggestions = [];
+
+  const suggestionsEl = el('ul', { class: 'suggestions', hidden: true });
+
   const nameInput = el('input', {
     class: 'ing-name',
     type: 'text',
     placeholder: 'Ингредиент',
     value: ing.name || '',
-    oninput: (e) => { ing.name = e.target.value; },
+    autocomplete: 'off',
+    autocapitalize: 'off',
+    spellcheck: false,
+    oninput: (e) => {
+      ing.name = e.target.value;
+      showSuggestions();
+    },
+    onfocus: () => {
+      if (nameInput.value.trim()) showSuggestions();
+    },
+    onblur: () => {
+      // Даём клику по подсказке сработать до скрытия
+      setTimeout(hideSuggestions, 150);
+    },
+    onkeydown: (e) => {
+      if (suggestionsEl.hidden) return;
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        activeIndex = Math.min(activeIndex + 1, currentSuggestions.length - 1);
+        highlight();
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        activeIndex = Math.max(activeIndex - 1, 0);
+        highlight();
+      } else if (e.key === 'Enter') {
+        if (currentSuggestions.length) {
+          e.preventDefault();
+          const idx = activeIndex >= 0 ? activeIndex : 0;
+          pick(currentSuggestions[idx].entry);
+        }
+      } else if (e.key === 'Escape') {
+        hideSuggestions();
+      }
+    },
   });
 
   const amountInput = el('input', {
@@ -257,13 +359,18 @@ function createIngredientRow(ing) {
 
   const unitSelect = el('select', {
     class: 'ing-unit',
-    onchange: (e) => { ing.unit = e.target.value; },
+    onchange: (e) => {
+      ing.unit = e.target.value;
+      unitManuallySet = true;
+    },
   });
   for (const [key, u] of Object.entries(UNITS)) {
     const opt = el('option', { value: key }, u.label);
     if (key === ing.unit) opt.selected = true;
     unitSelect.append(opt);
   }
+
+  const row = el('div', { class: 'ingredient-row', dataset: { id: ing.id } });
 
   const removeBtn = el('button', {
     class: 'remove-row',
@@ -275,8 +382,66 @@ function createIngredientRow(ing) {
     },
   }, '×');
 
-  return el('div', { class: 'ingredient-row', dataset: { id: ing.id } },
-    nameInput, amountInput, unitSelect, removeBtn);
+  const nameWrap = el('div', { class: 'ing-name-wrap' }, nameInput, suggestionsEl);
+
+  function showSuggestions() {
+    currentSuggestions = findSuggestions(nameInput.value, ing.id);
+    activeIndex = -1;
+    suggestionsEl.innerHTML = '';
+
+    if (!currentSuggestions.length) {
+      suggestionsEl.hidden = true;
+      return;
+    }
+
+    for (const { entry } of currentSuggestions) {
+      const bu = bestUnit(entry);
+      const li = el('li', {
+        onpointerdown: (e) => {
+          e.preventDefault();
+          pick(entry);
+        },
+      },
+        entry.name,
+        bu ? el('span', { class: 'sugg-hint' }, UNITS[bu].label) : null,
+      );
+      suggestionsEl.append(li);
+    }
+    suggestionsEl.hidden = false;
+  }
+
+  function hideSuggestions() {
+    suggestionsEl.hidden = true;
+    activeIndex = -1;
+    currentSuggestions = [];
+  }
+
+  function highlight() {
+    Array.from(suggestionsEl.children).forEach((li, i) => {
+      li.classList.toggle('active', i === activeIndex);
+    });
+    const active = suggestionsEl.children[activeIndex];
+    if (active && active.scrollIntoView) {
+      active.scrollIntoView({ block: 'nearest' });
+    }
+  }
+
+  function pick(entry) {
+    ing.name = entry.name;
+    nameInput.value = entry.name;
+    if (!unitManuallySet) {
+      const bu = bestUnit(entry);
+      if (bu) {
+        ing.unit = bu;
+        unitSelect.value = bu;
+      }
+    }
+    hideSuggestions();
+    amountInput.focus();
+  }
+
+  row.append(nameWrap, amountInput, unitSelect, removeBtn);
+  return row;
 }
 
 function saveDish() {
