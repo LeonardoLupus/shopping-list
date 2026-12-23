@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#2f855a">
+  <meta name="description" content="Помощник для составления списка покупок по блюдам">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Покупки">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <title>Список покупок</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="app-header">Список покупок</header>
+
+  <main>
+    <section id="dishes-view">
+      <div id="dishes-list"></div>
+      <button id="add-dish-btn" class="primary" type="button">+ Добавить блюдо</button>
+    </section>
+
+    <section id="shopping-view" hidden>
+      <div id="shopping-list"></div>
+    </section>
+  </main>
+
+  <nav class="tabbar">
+    <button type="button" data-tab="dishes" class="active">Блюда</button>
+    <button type="button" data-tab="shopping">Покупки</button>
+  </nav>
+
+  <div id="dish-modal" class="modal" hidden>
+    <div class="modal-content">
+      <header class="modal-header">
+        <button id="modal-cancel" class="icon-btn" type="button" aria-label="Назад">←</button>
+        <h2 id="modal-title">Блюдо</h2>
+        <button id="modal-save" class="primary" type="button">Сохранить</button>
+      </header>
+      <div class="modal-body">
+        <label class="field">
+          <span>Название блюда</span>
+          <input id="dish-name" type="text" placeholder="Например, Блины" autocomplete="off">
+        </label>
+
+        <h3 class="section-title">Ингредиенты</h3>
+        <div id="ingredients-list"></div>
+        <button id="add-ingredient-btn" class="secondary" type="button">+ Ингредиент</button>
+        <button id="delete-dish-btn" class="danger" type="button" hidden>Удалить блюдо</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
