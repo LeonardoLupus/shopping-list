@@ -18,6 +18,18 @@ export function load() {
       ? data.collapsedCategories : {};
     state.units = Array.isArray(data.units) && data.units.length
       ? data.units : DEFAULT_UNITS.map(u => ({ ...u }));
+
+    state.meta = (data.meta && typeof data.meta === 'object')
+      ? { updatedAt: data.meta.updatedAt || null }
+      : { updatedAt: null };
+
+    state.sync = {
+      enabled: !!(data.sync && data.sync.enabled),
+      lastSyncAt: (data.sync && data.sync.lastSyncAt) || null,
+      lastError: null,
+      isSyncing: false,
+      pending: false,
+    };
   } catch (e) {
     console.error('Ошибка загрузки:', e);
     state.units = DEFAULT_UNITS.map(u => ({ ...u }));
@@ -32,8 +44,17 @@ export function save() {
       excludedDishes: state.excludedDishes,
       collapsedCategories: state.collapsedCategories,
       units: state.units,
+      meta: state.meta,
+      sync: { enabled: state.sync.enabled },
     }));
   } catch (e) {
     console.error('Ошибка сохранения:', e);
   }
+}
+
+/** Сохранить + отметить, что изменились «важные» данные (блюда/единицы/множители). */
+export function saveData() {
+  state.meta.updatedAt = new Date().toISOString();
+  save();
+  window.dispatchEvent(new CustomEvent('data:changed'));
 }

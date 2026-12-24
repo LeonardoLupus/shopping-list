@@ -13,9 +13,12 @@ import {
 import {
   openShareModal, closeShareModal, exportUnits, exportDishes,
   importUnits, importDishes, pickFile, handleFileInput,
-  setupGoogleDriveButtons,
 } from './share.js';
+import {
+  openSyncModal, closeSyncModal, setupSyncModal,
+} from './sync-ui.js';
 import { initGoogleDrive, restoreToken } from './gdrive.js';
+import { initSync } from './sync.js';
 
 async function init() {
   await loadUiConfig();
@@ -37,6 +40,9 @@ async function init() {
   document.getElementById('settings-share').addEventListener('click', openShareModal);
   document.getElementById('share-cancel').addEventListener('click', closeShareModal);
 
+  document.getElementById('sync-btn').addEventListener('click', openSyncModal);
+  document.getElementById('sync-cancel').addEventListener('click', closeSyncModal);
+
   document.getElementById('export-units-btn').addEventListener('click', exportUnits);
   document.getElementById('import-units-btn').addEventListener('click', () => pickFile(importUnits));
   document.getElementById('export-dishes-btn').addEventListener('click', exportDishes);
@@ -55,9 +61,12 @@ async function init() {
     btn.addEventListener('click', () => setTab(btn.dataset.tab));
   });
 
-  setupGoogleDriveButtons();
+  // Порядок важен: сначала восстановить токен и инициализировать GIS,
+  // потом повесить UI, чтобы кнопка сразу показала «подключён» при наличии токена.
   restoreToken();
-  initGoogleDrive(); // фоновая инициализация, не блокируем UI
+  initGoogleDrive();
+  setupSyncModal();
+  initSync();
 
   renderAll();
 

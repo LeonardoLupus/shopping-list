@@ -1,5 +1,4 @@
 // ---------- Общее состояние ----------
-// Импортируется всеми модулями. Менять через state.<prop> = ...
 export const state = {
   dishes: [],
   bought: {},
@@ -8,7 +7,21 @@ export const state = {
   units: [],
   activeTab: 'dishes',
 
-  // runtime (не сохраняется в localStorage)
+  // Метаданные синхронизации
+  meta: {
+    updatedAt: null,
+  },
+
+  // Состояние автосинхронизации
+  sync: {
+    enabled: false,
+    lastSyncAt: null,
+    lastError: null,
+    isSyncing: false,
+    pending: false,
+  },
+
+  // Runtime (не сохраняется в localStorage)
   editing: null,
   editingUnits: null,
   pendingImport: null,

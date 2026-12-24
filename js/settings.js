@@ -1,7 +1,7 @@
 // ---------- Модалка настроек: управление единицами ----------
 import { state } from './state.js';
 import { el, uuid, plural } from './utils.js';
-import { save } from './storage.js';
+import { save, saveData } from './storage.js';
 import { DEFAULT_UNITS } from './config.js';
 import { validateUnits, countUnitUsages } from './units.js';
 import { renderAll } from './views.js';

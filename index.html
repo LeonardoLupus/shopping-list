@@ -14,10 +14,15 @@
   <title>Список покупок</title>
   <link rel="stylesheet" href="styles.css">
   <script src="https://accounts.google.com/gsi/client" async defer
-        onload="window.dispatchEvent(new Event('gis:loaded'))"></script>
+          onload="window.dispatchEvent(new Event('gis:loaded'))"></script>
 </head>
 <body>
   <header class="app-header">
+    <button id="sync-btn" class="icon-btn header-btn header-btn-left" type="button"
+            aria-label="Синхронизация" data-label-aria="syncAria">
+      <img src="icons/icon-user.png" alt="" data-img="userIcon">
+      <span id="sync-indicator" class="sync-indicator-badge" hidden></span>
+    </button>
     <span data-label="appTitle">Список покупок</span>
     <button id="settings-btn" class="icon-btn header-btn" type="button"
             aria-label="Настройки" data-label-aria="settingsAria">
@@ -109,7 +114,7 @@
     </div>
   </div>
 
-  <!-- Модалка «Поделиться» -->
+  <!-- Модалка «Поделиться» (локальные файлы) -->
   <div id="share-modal" class="modal" hidden>
     <div class="modal-content">
       <header class="modal-header">
@@ -119,14 +124,6 @@
       </header>
       <div class="modal-body">
         <p class="hint" data-label-html="shareHint">Экспорт сохраняет JSON-файл...</p>
-
-        <h3 class="section-title">Google Drive</h3>
-            <div class="data-actions">
-            <button id="gdrive-auth-btn" class="secondary" type="button">Подключить Google Drive</button>
-            <button id="gdrive-save-dishes-btn" class="secondary" type="button">Сохранить блюда в Drive</button>
-            <button id="gdrive-save-settings-btn" class="secondary" type="button">Сохранить настройки в Drive</button>
-            <button id="gdrive-load-btn" class="secondary" type="button">Загрузить из Drive</button>
-        </div>
 
         <h3 class="section-title" data-label="shareUnitsTitle">Настройки (единицы)</h3>
         <div class="data-actions">
@@ -142,6 +139,40 @@
                   data-label="exportDishes">Экспорт блюд</button>
           <button id="import-dishes-btn" class="secondary" type="button"
                   data-label="importDishes">Импорт блюд</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модалка «Синхронизация» -->
+  <div id="sync-modal" class="modal" hidden>
+    <div class="modal-content">
+      <header class="modal-header">
+        <button id="sync-cancel" class="icon-btn" type="button"
+                aria-label="Назад" data-label-aria="backAria">←</button>
+        <h2 data-label="syncTitle">Синхронизация</h2>
+      </header>
+      <div class="modal-body">
+        <p class="hint" data-label-html="syncHint">
+          Синхронизация с Google Drive сохраняет ваши блюда и настройки в личном облаке.
+          Данные можно перенести на другое устройство или восстановить, если что-то потеряется.
+        </p>
+
+        <div class="data-actions">
+          <button id="gdrive-auth-btn" class="secondary" type="button">Подключить Google Drive</button>
+        </div>
+
+        <div class="sync-setting">
+          <label class="sync-toggle">
+            <input type="checkbox" id="gdrive-autosync-check">
+            <span>Автосинхронизация</span>
+          </label>
+          <div id="sync-status" class="sync-status">Автосинхронизация выключена.</div>
+        </div>
+
+        <div class="data-actions">
+          <button id="gdrive-save-all-btn" class="secondary" type="button">Сохранить в Drive</button>
+          <button id="gdrive-load-btn" class="secondary" type="button">Загрузить из Drive</button>
         </div>
       </div>
     </div>

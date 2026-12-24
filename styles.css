@@ -621,3 +621,75 @@ button.is-loading::before {
 @keyframes btn-spin {
   to { transform: rotate(360deg); }
 }
+
+/* ---------- Левая кнопка в шапке (синхронизация) ---------- */
+.header-btn.header-btn-left {
+  right: auto;
+  left: 8px;
+}
+
+/* Бейдж-индикатор на кнопке синхронизации */
+.sync-indicator-badge {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #a0aec0;
+  border: 2px solid var(--primary);
+  box-sizing: border-box;
+  pointer-events: none;
+  transition: background 0.2s;
+}
+.sync-indicator-badge[data-state="synced"]  { background: #48bb78; }
+.sync-indicator-badge[data-state="syncing"] { background: #ecc94b; animation: sync-pulse 1s ease-in-out infinite; }
+.sync-indicator-badge[data-state="pending"] { background: #ecc94b; }
+.sync-indicator-badge[data-state="error"]   { background: #e53e3e; }
+.sync-indicator-badge[hidden] { display: none; }
+
+@keyframes sync-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+/* ---------- Блок автосинхронизации в модалке ---------- */
+.sync-setting {
+  margin: 12px 0;
+  padding: 12px 14px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.sync-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  user-select: none;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.sync-toggle input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--primary);
+  cursor: pointer;
+  margin: 0;
+  flex-shrink: 0;
+}
+
+.sync-status {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.4;
+  word-break: break-word;
+}
+.sync-status[data-state="synced"]  { color: var(--primary); }
+.sync-status[data-state="syncing"] { color: #b7791f; }
+.sync-status[data-state="pending"] { color: #b7791f; }
+.sync-status[data-state="error"]   { color: var(--danger); }

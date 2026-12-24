@@ -1,7 +1,7 @@
 // ---------- Список блюд ----------
 import { state } from './state.js';
 import { el, normalizeName, plural } from './utils.js';
-import { save } from './storage.js';
+import { save, saveData } from './storage.js';
 import { isDishSelected, dishMultiplier } from './data.js';
 import { openDishModal } from './dish-modal.js';
 import { label, labelT } from './ui-config.js';

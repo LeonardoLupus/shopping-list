@@ -1,4 +1,4 @@
-const CACHE = 'shopping-list-v19';
+const CACHE = 'shopping-list-v22';
 
 const ASSETS = [
   './',
@@ -12,6 +12,7 @@ const ASSETS = [
   './icons/favicon.png',
   './icons/icon-share.png',
   './icons/icon-setting.png',
+  './icons/icon-user.png',
   './js/config.js',
   './js/state.js',
   './js/utils.js',
@@ -20,6 +21,8 @@ const ASSETS = [
   './js/data.js',
   './js/ui-config.js',
   './js/gdrive.js',
+  './js/sync.js',
+  './js/sync-ui.js',
   './js/dishes-list.js',
   './js/dish-modal.js',
   './js/shopping.js',
@@ -49,7 +52,6 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
 
-  // manifest.json — network-first (учитываем query-параметры через pathname)
   if (new URL(req.url).pathname.endsWith('/manifest.json')) {
     event.respondWith(
       fetch(req).then((resp) => {
