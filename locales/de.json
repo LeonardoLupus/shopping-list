@@ -150,6 +150,8 @@
   "gdriveSaveAll": "In Drive speichern",
   "gdriveLoad": "Aus Drive laden",
   "syncChoicePull": "Aus Drive laden",
+  "syncChoiceMerge": "Daten zusammenführen",
+  "syncMergedAlert": "Daten zusammengeführt und in Google Drive gespeichert.\nHinzugefügt: {added}\nUmbenannt: {renamed}\nÜbersprungene Duplikate: {skipped}",
   "syncChoicePush": "Lokale Daten in Drive speichern",
   "syncChoiceCancel": "Abbrechen (automatische Synchronisierung ausschalten)"
 }

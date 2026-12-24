@@ -1,6 +1,6 @@
 // ---------- Агрегация, автодополнение, сравнение рецептов ----------
 import { state } from './state.js';
-import { normalizeName, round2 } from './utils.js';
+import { normalizeName, round2, uuid } from './utils.js';
 import { getUnit, getRootId, getFactorToRoot } from './units.js';
 
 export function isDishSelected(dishId) {
@@ -209,4 +209,102 @@ export function recipesEqual(a, b) {
     if (Math.abs(aggA[i].amount - aggB[i].amount) > 0.001) return false;
   }
   return true;
+}
+
+// ---------- Объединение данных из Drive ----------
+export function mergeUnitsData(localUnits, remoteUnits) {
+  const map = new Map();
+
+  for (const u of localUnits || []) {
+    if (u && typeof u === 'object' && typeof u.id === 'string' && u.id) {
+      map.set(u.id, { ...u });
+    }
+  }
+
+  for (const u of remoteUnits || []) {
+    if (!u || typeof u !== 'object') continue;
+    if (typeof u.id !== 'string' || !u.id) continue;
+    if (typeof u.label !== 'string' || !u.label.trim()) continue;
+    if (map.has(u.id)) continue;
+
+    map.set(u.id, {
+      id: u.id,
+      label: u.label.trim(),
+      baseId: (typeof u.baseId === 'string' && u.baseId) ? u.baseId : null,
+      factor: (typeof u.factor === 'number' && u.factor > 0) ? u.factor : 1,
+      builtin: !!u.builtin,
+    });
+  }
+
+  return [...map.values()];
+}
+
+export function mergeDishesData(localDishes, remoteDishes) {
+  const stats = { added: 0, renamed: 0, skipped: 0, invalid: 0, unknownUnits: 0 };
+  const renamedNames = [];
+
+  const result = Array.isArray(localDishes) ? [...localDishes] : [];
+
+  const existingByName = new Map();
+  for (const dish of result) {
+    existingByName.set(normalizeName(dish.name), dish);
+  }
+
+  for (const imported of remoteDishes || []) {
+    if (!imported || typeof imported !== 'object') { stats.invalid++; continue; }
+    if (typeof imported.name !== 'string' || !imported.name.trim()) { stats.invalid++; continue; }
+
+    const dish = {
+      id: uuid(),
+      name: imported.name.trim(),
+      category: typeof imported.category === 'string' ? imported.category.trim() : '',
+      description: typeof imported.description === 'string' ? imported.description.trim() : '',
+      multiplier: (typeof imported.multiplier === 'number' && imported.multiplier > 0)
+        ? imported.multiplier : 1,
+      ingredients: [],
+    };
+
+    for (const ing of imported.ingredients || []) {
+      if (!ing || typeof ing !== 'object') continue;
+      if (typeof ing.name !== 'string' || !ing.name.trim()) continue;
+      const amount = parseFloat(ing.amount);
+      if (!(amount > 0) || !isFinite(amount)) continue;
+      if (typeof ing.unit !== 'string' || !ing.unit) continue;
+
+      if (!getUnit(ing.unit)) stats.unknownUnits++;
+
+      dish.ingredients.push({
+        id: uuid(),
+        name: ing.name.trim(),
+        amount,
+        unit: ing.unit,
+      });
+    }
+
+    const norm = normalizeName(dish.name);
+    const existing = existingByName.get(norm);
+
+    if (!existing) {
+      result.push(dish);
+      existingByName.set(norm, dish);
+      stats.added++;
+    } else if (recipesEqual(existing, dish)) {
+      stats.skipped++;
+    } else {
+      let counter = 2;
+      let newName;
+      do {
+        newName = `${dish.name} (${counter})`;
+        counter++;
+      } while (existingByName.has(normalizeName(newName)));
+
+      renamedNames.push(`${dish.name} → ${newName}`);
+      dish.name = newName;
+      result.push(dish);
+      existingByName.set(normalizeName(newName), dish);
+      stats.renamed++;
+    }
+  }
+
+  return { dishes: result, stats, renamedNames };
 }

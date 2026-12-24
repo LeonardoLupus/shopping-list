@@ -154,6 +154,8 @@
   "gdriveSaveAll": "Сохранить в Drive",
   "gdriveLoad": "Загрузить из Drive",
   "syncChoicePull": "Загрузить из Drive",
+  "syncChoiceMerge": "Объединить данные",
+  "syncMergedAlert": "Данные объединены и сохранены в Google Drive.\nДобавлено: {added}\nПереименовано: {renamed}\nПропущено дубликатов: {skipped}",
   "syncChoicePush": "Сохранить локальные в Drive",
   "syncChoiceCancel": "Отмена (выключить автосинхронизацию)"
 }

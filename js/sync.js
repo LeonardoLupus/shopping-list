@@ -5,6 +5,7 @@ import { DEFAULT_UNITS } from './config.js';
 import { isAuthorized, saveJsonToDrive, downloadFile, ensureFolder, findFile } from './gdrive.js';
 import { renderAll } from './views.js';
 import { t, getLanguage } from './i18n.js';
+import { mergeUnitsData, mergeDishesData } from './data.js';
 
 const SYNC_FILE = 'shopping-list.json';
 const DEBOUNCE_MS = 2500;
@@ -227,6 +228,42 @@ export async function resolveSyncConflict(choice) {
     save();
     window.dispatchEvent(new CustomEvent('sync:autosync-disabled'));
     updateSyncIndicator();
+    return;
+  }
+
+  if (choice === 'merge' && remote) {
+    state.sync.isSyncing = true;
+    updateSyncIndicator();
+    try {
+      const mergedUnits = mergeUnitsData(state.units, remote.units || []);
+      const mergedResult = mergeDishesData(state.dishes, remote.dishes || []);
+
+      state.units = mergedUnits;
+      state.dishes = mergedResult.dishes;
+      state.meta.updatedAt = new Date().toISOString();
+
+      save();
+      renderAll();
+
+      await pushLocalToDriveInternal();
+
+      state.sync.lastSyncAt = new Date().toISOString();
+      state.sync.pending = false;
+      state.sync.lastError = null;
+      save();
+
+      alert(t('syncMergedAlert', {
+        added: mergedResult.stats.added,
+        renamed: mergedResult.stats.renamed,
+        skipped: mergedResult.stats.skipped,
+      }, 'Data merged and saved to Google Drive.\nAdded: {added}\nRenamed: {renamed}\nSkipped duplicates: {skipped}'));
+    } catch (e) {
+      state.sync.lastError = e.message;
+      alert(t('syncErrorPrefix', { message: e.message }, 'Error: {message}'));
+    } finally {
+      state.sync.isSyncing = false;
+      updateSyncIndicator();
+    }
     return;
   }
 

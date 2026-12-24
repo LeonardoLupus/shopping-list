@@ -134,6 +134,7 @@ export function setupSyncModal() {
 
   const choiceModal = document.getElementById('sync-choice-modal');
   const choiceText = document.getElementById('sync-choice-text');
+  const choiceMerge = document.getElementById('sync-choice-merge');
   const choicePull = document.getElementById('sync-choice-pull');
   const choicePush = document.getElementById('sync-choice-push');
   const choiceCancel = document.getElementById('sync-choice-cancel');
@@ -176,6 +177,13 @@ export function setupSyncModal() {
     }
   });
 
+  if (choiceMerge) {
+    choiceMerge.addEventListener('click', async () => {
+      closeChoiceModal();
+      await resolveSyncConflict('merge');
+      updateSyncIndicator();
+    });
+  }
   if (choicePull) {
     choicePull.addEventListener('click', async () => {
       closeChoiceModal();

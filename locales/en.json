@@ -150,6 +150,8 @@
   "gdriveSaveAll": "Save to Drive",
   "gdriveLoad": "Load from Drive",
   "syncChoicePull": "Load from Drive",
+  "syncChoiceMerge": "Merge data",
+  "syncMergedAlert": "Data merged and saved to Google Drive.\nAdded: {added}\nRenamed: {renamed}\nSkipped duplicates: {skipped}",
   "syncChoicePush": "Save local to Drive",
   "syncChoiceCancel": "Cancel (turn off auto-sync)"
 }
