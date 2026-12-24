@@ -73,6 +73,9 @@
       <header class="modal-header">
         <button id="settings-cancel" class="icon-btn" type="button" aria-label="Назад">←</button>
         <h2>Настройки</h2>
+        <button id="settings-share" class="icon-btn" type="button" aria-label="Поделиться">
+            <img src="icons/icon-share.png" alt="">
+        </button>
         <button id="settings-save" class="primary" type="button">Сохранить</button>
       </header>
       <div class="modal-body">
@@ -84,21 +87,35 @@
         <div id="units-list"></div>
         <button id="add-unit-btn" class="secondary" type="button">+ Добавить единицу</button>
         <button id="reset-units-btn" class="danger" type="button">Сбросить к стандартным</button>
-
-        <h3 class="section-title">Данные</h3>
-        <p class="hint">
-          Экспорт сохраняет данные в JSON-файл. Импорт блюд пропускает точные
-          дубликаты (то же название и тот же состав) и добавляет суффикс «(2)» к
-          блюдам с тем же названием, но другим составом. Импорт настроек заменяет
-          текущие единицы измерения.
-        </p>
-        <div class="data-actions">
-          <button id="export-units-btn" class="secondary" type="button">Экспорт настроек (единиц)</button>
-          <button id="import-units-btn" class="secondary" type="button">Импорт настроек (единиц)</button>
-          <button id="export-dishes-btn" class="secondary" type="button">Экспорт блюд</button>
-          <button id="import-dishes-btn" class="secondary" type="button">Импорт блюд</button>
-        </div>
       </div>
+    </div>
+  </div>
+
+  <div id="share-modal" class="modal" hidden>
+    <div class="modal-content">
+        <header class="modal-header">
+        <button id="share-cancel" class="icon-btn" type="button" aria-label="Назад">←</button>
+        <h2>Поделиться</h2>
+        </header>
+        <div class="modal-body">
+        <p class="hint">
+            Экспорт сохраняет JSON-файл. Импорт блюд пропускает точные дубликаты
+            (то же название и тот же состав) и добавляет суффикс «(2)» к блюдам с тем
+            же названием, но другим составом. Импорт настроек заменяет текущие единицы.
+        </p>
+
+        <h3 class="section-title">Настройки (единицы)</h3>
+        <div class="data-actions">
+            <button id="export-units-btn" class="secondary" type="button">Экспорт настроек (единиц)</button>
+            <button id="import-units-btn" class="secondary" type="button">Импорт настроек (единиц)</button>
+        </div>
+
+        <h3 class="section-title">Блюда</h3>
+        <div class="data-actions">
+            <button id="export-dishes-btn" class="secondary" type="button">Экспорт блюд</button>
+            <button id="import-dishes-btn" class="secondary" type="button">Импорт блюд</button>
+        </div>
+        </div>
     </div>
   </div>
 

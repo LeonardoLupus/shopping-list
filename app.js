@@ -932,6 +932,14 @@ function closeSettingsModal() {
   document.getElementById('settings-modal').hidden = true;
 }
 
+function openShareModal() {
+  document.getElementById('share-modal').hidden = false;
+}
+
+function closeShareModal() {
+  document.getElementById('share-modal').hidden = true;
+}
+
 function renderUnits() {
   const list = document.getElementById('units-list');
   list.innerHTML = '';
@@ -1278,6 +1286,7 @@ function importUnits(data) {
 
   state.units = units;
   save();
+  closeShareModal();
   closeSettingsModal();
   renderAll();
   alert(`Загружено ${units.length} единиц.`);
@@ -1371,6 +1380,12 @@ function importDishes(data) {
     }
   }
 
+  save();
+  closeShareModal();
+  closeSettingsModal();
+  renderAll();
+  alert(msg);
+
   alert(msg);
 }
 
@@ -1404,6 +1419,9 @@ function init() {
   document.getElementById('settings-save').addEventListener('click', saveSettings);
   document.getElementById('add-unit-btn').addEventListener('click', addUnit);
   document.getElementById('reset-units-btn').addEventListener('click', resetUnits);
+
+  document.getElementById('settings-share').addEventListener('click', openShareModal);
+  document.getElementById('share-cancel').addEventListener('click', closeShareModal);
 
   document.getElementById('export-units-btn').addEventListener('click', exportUnits);
   document.getElementById('import-units-btn').addEventListener('click', () => pickFile(importUnits));

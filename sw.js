@@ -1,4 +1,4 @@
-const CACHE = 'shopping-list-v10';
+const CACHE = 'shopping-list-v11';
 
 const ASSETS = [
   './',
@@ -12,6 +12,7 @@ const ASSETS = [
   './icons/icon-maskable-512.png',
   './icons/icon-180.png',
   './icons/favicon.png',
+  './icons/icon-share.png',
 ];
 
 self.addEventListener('install', (event) => {
