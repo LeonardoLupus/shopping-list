@@ -6,7 +6,8 @@ const DRIVE_API = 'https://www.googleapis.com/drive/v3/files';
 const UPLOAD_API = 'https://www.googleapis.com/upload/drive/v3/files';
 const USERINFO_URL = 'https://www.googleapis.com/oauth2/v3/userinfo';
 const EMAIL_KEY = 'gdrive_email';
-const SCOPE = 'openid email https://www.googleapis.com/auth/drive.file';
+const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+const SCOPE = 'openid email ' + DRIVE_SCOPE;
 
 let tokenClient = null;
 let accessToken = null;
@@ -22,6 +23,18 @@ function getFolderName() {
 
 export function isAuthorized() {
   return !!accessToken;
+}
+
+function clearStoredToken() {
+  accessToken = null;
+  state.sync.accountEmail = null;
+  localStorage.removeItem('gdrive_token');
+  localStorage.removeItem('gdrive_token_exp');
+  localStorage.removeItem(EMAIL_KEY);
+}
+
+function dispatchAuthError(detail) {
+  window.dispatchEvent(new CustomEvent('gdrive:error', { detail }));
 }
 
 function waitForGis() {
@@ -89,7 +102,17 @@ export function initGoogleDrive() {
       callback: (resp) => {
         if (resp.error) {
           console.error('Google Drive auth error:', resp.error);
-          window.dispatchEvent(new CustomEvent('gdrive:error', { detail: resp.error }));
+          dispatchAuthError(resp.error);
+          return;
+        }
+        // Проверяем, что пользователь отметил разрешение на Google Drive.
+        // Если галочку сняли, Google выдаёт токен без drive.file.
+        const grantedScope = resp.scope || '';
+        const grantedList = grantedScope.split(/\s+/).filter(Boolean);
+        if (!grantedList.includes(DRIVE_SCOPE)) {
+          console.error('Google Drive: scope drive.file не выдан. Granted:', grantedScope);
+          clearStoredToken();
+          dispatchAuthError('missing_drive_scope');
           return;
         }
         accessToken = resp.access_token;
@@ -106,6 +129,14 @@ export function initGoogleDrive() {
           }
         });
       },
+      error_callback: (err) => {
+        // Вызывается, когда попап закрыт пользователем до завершения,
+        // или не удалось открыть окно. В отличие от callback, здесь приходит
+        // объект вида { type: 'popup_closed' | 'popup_failed_to_open' | ... }
+        console.error('Google Drive GIS error:', err);
+        const type = (err && err.type) || 'popup_error';
+        dispatchAuthError(type);
+      },
     });
     return true;
   })();
@@ -116,12 +147,9 @@ export function initGoogleDrive() {
 export async function authorizeGoogleDrive() {
   const ok = await initGoogleDrive();
   if (!ok || !tokenClient) {
-    window.dispatchEvent(new CustomEvent('gdrive:error', {
-      detail: 'Google Drive не инициализирован. Проверьте clientId в manifest.json.',
-    }));
+    dispatchAuthError('not_initialized');
     return;
   }
-  // select_account — всегда показывать выбор аккаунта
   tokenClient.requestAccessToken({ prompt: 'select_account' });
 }
 
@@ -133,28 +161,36 @@ export function restoreToken() {
     state.sync.accountEmail = localStorage.getItem(EMAIL_KEY) || null;
     return true;
   }
-  if (token) {
-    localStorage.removeItem('gdrive_token');
-    localStorage.removeItem('gdrive_token_exp');
-  }
-  localStorage.removeItem(EMAIL_KEY);
-  state.sync.accountEmail = null;
+  clearStoredToken();
   return false;
 }
 
 export async function revokeGoogleDrive() {
   const token = accessToken;
-  accessToken = null;
-  state.sync.accountEmail = null;
-  localStorage.removeItem('gdrive_token');
-  localStorage.removeItem('gdrive_token_exp');
-  localStorage.removeItem(EMAIL_KEY);
+  clearStoredToken();
   if (token && window.google?.accounts?.oauth2) {
     try {
       google.accounts.oauth2.revoke(token, () => {});
     } catch (e) {
       console.warn('Google revoke error:', e);
     }
+  }
+}
+
+function parseDriveErrorBody(text) {
+  try {
+    const obj = JSON.parse(text);
+    const err = obj && obj.error;
+    if (!err) return null;
+    const reasons = Array.isArray(err.errors) ? err.errors.map(x => x.reason).filter(Boolean) : [];
+    return {
+      code: err.code || 0,
+      status: err.status || '',
+      message: err.message || '',
+      reasons,
+    };
+  } catch (e) {
+    return null;
   }
 }
 
@@ -165,18 +201,35 @@ async function driveFetch(url, options = {}) {
     'Authorization': `Bearer ${accessToken}`,
   };
   const resp = await fetch(url, { ...options, headers });
+
   if (resp.status === 401) {
-    accessToken = null;
-    state.sync.accountEmail = null;
-    localStorage.removeItem('gdrive_token');
-    localStorage.removeItem('gdrive_token_exp');
-    localStorage.removeItem(EMAIL_KEY);
+    clearStoredToken();
     window.dispatchEvent(new CustomEvent('gdrive:expired'));
     throw new Error('Токен Google Drive истёк. Нажмите «Подключить Google Drive» заново.');
   }
+
+  if (resp.status === 403) {
+    const text = await resp.text();
+    const parsed = parseDriveErrorBody(text);
+    const reasons = parsed ? parsed.reasons : [];
+    const status = parsed ? parsed.status : '';
+    const msg = parsed ? parsed.message : '';
+    const isScopeIssue =
+      status === 'PERMISSION_DENIED' ||
+      reasons.includes('insufficientPermissions') ||
+      reasons.includes('insufficientFilePermissions') ||
+      /insufficient/i.test(msg);
+    if (isScopeIssue) {
+      clearStoredToken();
+      throw new Error('Нет доступа к Google Drive. Подключите Google Drive заново и разрешите доступ к файлам.');
+    }
+    throw new Error(`Drive API 403: ${msg || text}`);
+  }
+
   if (!resp.ok) {
     const text = await resp.text();
-    throw new Error(`Drive API ${resp.status}: ${text}`);
+    const parsed = parseDriveErrorBody(text);
+    throw new Error(`Drive API ${resp.status}: ${parsed?.message || text}`);
   }
   return resp;
 }

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shopping List</title>
+  <meta name="description" content="A simple Progressive Web App that helps you plan meals and generate an aggregated shopping list, with optional Google Drive sync.">
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f5f7fa;
+      --card: #ffffff;
+      --text: #1a202c;
+      --muted: #4a5568;
+      --primary: #2f855a;
+      --border: #e2e8f0;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1a202c;
+        --card: #2d3748;
+        --text: #f7fafc;
+        --muted: #a0aec0;
+        --primary: #48bb78;
+        --border: #4a5568;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    main {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 32px 20px 48px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 28px 24px;
+    }
+    h1 {
+      margin: 0 0 12px;
+      font-size: 28px;
+      color: var(--primary);
+    }
+    h2 {
+      margin: 24px 0 8px;
+      font-size: 18px;
+    }
+    p, li { color: var(--muted); }
+    ul { padding-left: 20px; }
+    a { color: var(--primary); }
+    .footer {
+      margin-top: 24px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="card">
+      <h1>Shopping List</h1>
+      <p>
+        Shopping List is a lightweight Progressive Web App (PWA) that helps you plan meals
+        and generate a combined shopping list based on the dishes you add. You can define
+        ingredients with different units of measurement, set custom conversion rules,
+        group dishes by category, and adjust portion multipliers.
+      </p>
+
+      <h2>Features</h2>
+      <ul>
+        <li>Create dishes with ingredients, quantities, and units.</li>
+        <li>Automatically aggregate ingredients into a single shopping list.</li>
+        <li>Group dishes by categories and choose which ones to include.</li>
+        <li>Work offline as an installable PWA on Android and iOS.</li>
+        <li>Export and import your data as JSON files.</li>
+        <li>Optional synchronization with your personal Google Drive.</li>
+      </ul>
+
+      <h2>Google Drive Sync</h2>
+      <p>
+        If you choose to connect Google Drive, the app creates a folder and stores a single
+        JSON file (<code>shopping-list.json</code>) in your own Google Drive. The app only
+        requests the <code>drive.file</code> scope, which means it can access only the files
+        and folders it creates itself. Your other Google Drive files are never accessed,
+        and no data is sent to any third-party servers.
+      </p>
+
+      <h2>Links</h2>
+      <ul>
+        <li><a href="./privacy.html">Privacy Policy</a></li>
+      </ul>
+
+      <div class="footer">
+        Contact: <a href="mailto:support@example.com">support@example.com</a>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

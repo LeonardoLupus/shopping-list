@@ -18,6 +18,7 @@ import {
 import { renderAll } from './views.js';
 
 const SYNC_FILE = 'shopping-list.json';
+const AUTH_TIMEOUT_MS = 60000;
 
 const DRIVE_BTN_IDS = [
   'gdrive-auth-btn',
@@ -97,7 +98,7 @@ function beginAuthFlow(btn) {
     authTimeoutId = null;
     clearDriveBusy();
     alert('Авторизация не завершена. Попробуйте ещё раз.');
-  }, 90000);
+  }, AUTH_TIMEOUT_MS);
 }
 
 function finishAuthFlow() {
@@ -193,8 +194,24 @@ export function setupSyncModal() {
 
   window.addEventListener('gdrive:error', (e) => {
     finishAuthFlow();
-    if (e.detail === 'popup_closed_by_user') return;
-    alert('Ошибка авторизации Google Drive: ' + (e.detail || 'неизвестная ошибка'));
+    const detail = e.detail || '';
+    // Пользователь сам закрыл окно / отменил — тихо, кнопка просто разблокируется
+    if (detail === 'popup_closed_by_user' || detail === 'popup_closed' || detail === 'access_denied') {
+      return;
+    }
+    if (detail === 'missing_drive_scope' || detail === 'insufficient_permissions') {
+      alert('Доступ к Google Drive не был предоставлен. Нажмите «Подключить Google Drive» ещё раз и обязательно отметьте галочку разрешения на доступ к Google Drive.');
+      return;
+    }
+    if (detail === 'popup_failed_to_open') {
+      alert('Не удалось открыть окно Google. Проверьте, что всплывающие окна не заблокированы.');
+      return;
+    }
+    if (detail === 'not_initialized') {
+      alert('Google Drive не инициализирован. Проверьте clientId в manifest.json.');
+      return;
+    }
+    alert('Ошибка авторизации Google Drive: ' + detail);
   });
 
   const authBtn = document.getElementById('gdrive-auth-btn');
