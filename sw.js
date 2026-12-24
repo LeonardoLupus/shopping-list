@@ -1,4 +1,4 @@
-const CACHE = 'shopping-list-v12';
+const CACHE = 'shopping-list-v14';
 
 const ASSETS = [
   './',
@@ -18,6 +18,7 @@ const ASSETS = [
   './js/storage.js',
   './js/units.js',
   './js/data.js',
+  './js/ui-config.js',
   './js/dishes-list.js',
   './js/dish-modal.js',
   './js/shopping.js',
@@ -47,6 +48,21 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
 
+  // manifest.json — network-first: свежие правки видны сразу
+  if (req.url.endsWith('/manifest.json')) {
+    event.respondWith(
+      fetch(req).then((resp) => {
+        if (resp.ok) {
+          const copy = resp.clone();
+          caches.open(CACHE).then((cache) => cache.put(req, copy));
+        }
+        return resp;
+      }).catch(() => caches.match(req))
+    );
+    return;
+  }
+
+  // Остальное — cache-first
   event.respondWith(
     caches.match(req).then((cached) => {
       if (cached) return cached;

@@ -5,6 +5,7 @@ import { save } from './storage.js';
 import { getUnit } from './units.js';
 import { findSuggestions, bestUnit, findCategorySuggestions, dishMultiplier } from './data.js';
 import { renderAll } from './views.js';
+import { label } from './ui-config.js';
 
 export function newIngredient() {
   const defaultId = getUnit('g') ? 'g' : (state.units[0]?.id || '');
@@ -31,7 +32,9 @@ export function openDishModal(dish = null) {
   }
 
   document.getElementById('dish-name').value = state.editing.name;
-  document.getElementById('modal-title').textContent = dish ? 'Редактировать блюдо' : 'Новое блюдо';
+  document.getElementById('modal-title').textContent = dish
+    ? label('dishModalEdit', 'Редактировать блюдо')
+    : label('dishModalNew', 'Новое блюдо');
   document.getElementById('delete-dish-btn').hidden = !dish;
 
   setupCategoryAutocomplete();

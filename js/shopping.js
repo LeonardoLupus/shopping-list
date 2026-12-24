@@ -3,6 +3,7 @@ import { state } from './state.js';
 import { el, round2 } from './utils.js';
 import { save } from './storage.js';
 import { aggregate, formatAmount, isDishSelected } from './data.js';
+import { label } from './ui-config.js';
 
 export function renderShopping() {
   const list = document.getElementById('shopping-list');
@@ -12,12 +13,12 @@ export function renderShopping() {
   if (!items.length) {
     let msg;
     if (state.dishes.length === 0) {
-      msg = 'Список пуст. Добавьте блюда с ингредиентами.';
+      msg = label('emptyShoppingEmpty', 'Список пуст. Добавьте блюда с ингредиентами.');
     } else {
       const selectedCount = state.dishes.filter(d => isDishSelected(d.id)).length;
       msg = selectedCount === 0
-        ? 'Нет выбранных блюд. Отметьте галочками на вкладке «Блюда».'
-        : 'У выбранных блюд нет ингредиентов.';
+        ? label('emptyShoppingNoneSelected', 'Нет выбранных блюд. Отметьте галочками на вкладке «Блюда».')
+        : label('emptyShoppingNoIngredients', 'У выбранных блюд нет ингредиентов.');
     }
     list.append(el('p', { class: 'empty' }, msg));
     return;

@@ -9,23 +9,24 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Покупки">
   <link rel="manifest" href="manifest.json">
-  <link rel="icon" type="image/png" href="icons/favicon.png">
-  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" type="image/png" href="icons/favicon.png" data-img="favicon">
+  <link rel="apple-touch-icon" href="icons/icon-180.png" data-img="appleTouchIcon">
   <title>Список покупок</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <header class="app-header">
-    <span>Список покупок</span>
-    <button id="settings-btn" class="icon-btn header-btn" type="button" aria-label="Настройки">
-        <img src="icons/icon-setting.png" alt="" class="settings-icon">
+    <span data-label="appTitle">Список покупок</span>
+    <button id="settings-btn" class="icon-btn header-btn" type="button"
+            aria-label="Настройки" data-label-aria="settingsAria">
+      <img src="icons/icon-setting.png" alt="" class="settings-icon" data-img="settingsIcon">
     </button>
   </header>
 
   <main>
     <section id="dishes-view">
       <div id="dishes-list"></div>
-      <button id="add-dish-btn" class="primary" type="button">+ Добавить блюдо</button>
+      <button id="add-dish-btn" class="primary" type="button" data-label="addDish">+ Добавить блюдо</button>
     </section>
 
     <section id="shopping-view" hidden>
@@ -34,35 +35,40 @@
   </main>
 
   <nav class="tabbar">
-    <button type="button" data-tab="dishes" class="active">Блюда</button>
-    <button type="button" data-tab="shopping">Покупки</button>
+    <button type="button" data-tab="dishes" class="active" data-label="tabDishes">Блюда</button>
+    <button type="button" data-tab="shopping" data-label="tabShopping">Покупки</button>
   </nav>
 
   <!-- Модалка блюда -->
   <div id="dish-modal" class="modal" hidden>
     <div class="modal-content">
       <header class="modal-header">
-        <button id="modal-cancel" class="icon-btn" type="button" aria-label="Назад">←</button>
+        <button id="modal-cancel" class="icon-btn" type="button"
+                aria-label="Назад" data-label-aria="backAria">←</button>
         <h2 id="modal-title">Блюдо</h2>
-        <button id="modal-save" class="primary" type="button">Сохранить</button>
+        <button id="modal-save" class="primary" type="button" data-label="save">Сохранить</button>
       </header>
       <div class="modal-body">
         <label class="field">
-          <span>Название блюда</span>
-          <input id="dish-name" type="text" placeholder="Например, Блины" autocomplete="off">
+          <span data-label="dishNameLabel">Название блюда</span>
+          <input id="dish-name" type="text" placeholder="Например, Блины"
+                 autocomplete="off" data-label-placeholder="dishNamePlaceholder">
         </label>
 
         <div class="field">
-          <span>Категория</span>
+          <span data-label="dishCategoryLabel">Категория</span>
           <div class="category-wrap">
-            <input id="dish-category" type="text" placeholder="Например, Завтраки" autocomplete="off">
+            <input id="dish-category" type="text" placeholder="Например, Завтраки"
+                   autocomplete="off" data-label-placeholder="dishCategoryPlaceholder">
           </div>
         </div>
 
-        <h3 class="section-title">Ингредиенты</h3>
+        <h3 class="section-title" data-label="ingredientsTitle">Ингредиенты</h3>
         <div id="ingredients-list"></div>
-        <button id="add-ingredient-btn" class="secondary" type="button">+ Ингредиент</button>
-        <button id="delete-dish-btn" class="danger" type="button" hidden>Удалить блюдо</button>
+        <button id="add-ingredient-btn" class="secondary" type="button"
+                data-label="addIngredient">+ Ингредиент</button>
+        <button id="delete-dish-btn" class="danger" type="button" hidden
+                data-label="deleteDish">Удалить блюдо</button>
       </div>
     </div>
   </div>
@@ -71,51 +77,56 @@
   <div id="settings-modal" class="modal" hidden>
     <div class="modal-content">
       <header class="modal-header">
-        <button id="settings-cancel" class="icon-btn" type="button" aria-label="Назад">←</button>
-        <h2>Настройки</h2>
-        <button id="settings-share" class="icon-btn" type="button" aria-label="Поделиться">
-            <img src="icons/icon-share.png" alt="">
+        <button id="settings-cancel" class="icon-btn" type="button"
+                aria-label="Назад" data-label-aria="backAria">←</button>
+        <h2 data-label="settingsTitle">Настройки</h2>
+        <button id="settings-share" class="icon-btn" type="button"
+                aria-label="Поделиться" data-label-aria="shareAria">
+          <img src="icons/icon-share.png" alt="" data-img="shareIcon">
         </button>
-        <button id="settings-save" class="primary" type="button">Сохранить</button>
+        <button id="settings-save" class="primary" type="button" data-label="save">Сохранить</button>
       </header>
       <div class="modal-body">
-        <h3 class="section-title">Единицы измерения</h3>
-        <p class="hint">
-          Единица либо <b>базовая</b> (например, «г»), либо равна некоторому количеству
-          другой единицы (например, «кг» = 1000 «г»). Так задаются правила перевода.
-        </p>
+        <h3 class="section-title" data-label="unitsTitle">Единицы измерения</h3>
+        <p class="hint" data-label-html="unitsHint">Единица либо <b>базовая</b> (например, «г»),
+          либо равна некоторому количеству другой единицы (например, «кг» = 1000 «г»).
+          Так задаются правила перевода.</p>
         <div id="units-list"></div>
-        <button id="add-unit-btn" class="secondary" type="button">+ Добавить единицу</button>
-        <button id="reset-units-btn" class="danger" type="button">Сбросить к стандартным</button>
+        <button id="add-unit-btn" class="secondary" type="button"
+                data-label="addUnit">+ Добавить единицу</button>
+        <button id="reset-units-btn" class="danger" type="button"
+                data-label="resetUnits">Сбросить к стандартным</button>
       </div>
     </div>
   </div>
 
+  <!-- Модалка «Поделиться» -->
   <div id="share-modal" class="modal" hidden>
     <div class="modal-content">
-        <header class="modal-header">
-        <button id="share-cancel" class="icon-btn" type="button" aria-label="Назад">←</button>
-        <h2>Поделиться</h2>
-        </header>
-        <div class="modal-body">
-        <p class="hint">
-            Экспорт сохраняет JSON-файл. Импорт блюд пропускает точные дубликаты
-            (то же название и тот же состав) и добавляет суффикс «(2)» к блюдам с тем
-            же названием, но другим составом. Импорт настроек заменяет текущие единицы.
-        </p>
+      <header class="modal-header">
+        <button id="share-cancel" class="icon-btn" type="button"
+                aria-label="Назад" data-label-aria="backAria">←</button>
+        <h2 data-label="shareTitle">Поделиться</h2>
+      </header>
+      <div class="modal-body">
+        <p class="hint" data-label-html="shareHint">Экспорт сохраняет JSON-файл...</p>
 
-        <h3 class="section-title">Настройки (единицы)</h3>
+        <h3 class="section-title" data-label="shareUnitsTitle">Настройки (единицы)</h3>
         <div class="data-actions">
-            <button id="export-units-btn" class="secondary" type="button">Экспорт настроек (единиц)</button>
-            <button id="import-units-btn" class="secondary" type="button">Импорт настроек (единиц)</button>
+          <button id="export-units-btn" class="secondary" type="button"
+                  data-label="exportUnits">Экспорт настроек (единиц)</button>
+          <button id="import-units-btn" class="secondary" type="button"
+                  data-label="importUnits">Импорт настроек (единиц)</button>
         </div>
 
-        <h3 class="section-title">Блюда</h3>
+        <h3 class="section-title" data-label="shareDishesTitle">Блюда</h3>
         <div class="data-actions">
-            <button id="export-dishes-btn" class="secondary" type="button">Экспорт блюд</button>
-            <button id="import-dishes-btn" class="secondary" type="button">Импорт блюд</button>
+          <button id="export-dishes-btn" class="secondary" type="button"
+                  data-label="exportDishes">Экспорт блюд</button>
+          <button id="import-dishes-btn" class="secondary" type="button"
+                  data-label="importDishes">Импорт блюд</button>
         </div>
-        </div>
+      </div>
     </div>
   </div>
 

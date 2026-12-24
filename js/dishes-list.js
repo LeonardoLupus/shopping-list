@@ -4,6 +4,7 @@ import { el, normalizeName, plural } from './utils.js';
 import { save } from './storage.js';
 import { isDishSelected, dishMultiplier } from './data.js';
 import { openDishModal } from './dish-modal.js';
+import { label, labelT } from './ui-config.js';
 
 export function createDishCard(dish) {
   const count = (dish.ingredients || []).length;
@@ -80,6 +81,13 @@ export function createDishCard(dish) {
   return card;
 }
 
+function selectAllText(selected, total) {
+  if (selected === total || selected === 0) {
+    return label('selectAll', 'Выбрать всё');
+  }
+  return labelT('selectedOfTotal', 'Выбрано {n} из {total}', { n: selected, total });
+}
+
 export function refreshSelectionCheckboxes() {
   const total = state.dishes.length;
   const selected = state.dishes.filter(d => isDishSelected(d.id)).length;
@@ -91,9 +99,7 @@ export function refreshSelectionCheckboxes() {
   }
   const selectAllLabel = document.querySelector('.select-all-label');
   if (selectAllLabel) {
-    selectAllLabel.textContent = (selected === total || selected === 0)
-      ? 'Выбрать всё'
-      : `Выбрано ${selected} из ${total}`;
+    selectAllLabel.textContent = selectAllText(selected, total);
   }
 
   document.querySelectorAll('.dish-group').forEach(groupEl => {
@@ -113,7 +119,8 @@ export function renderDishes() {
   list.innerHTML = '';
 
   if (!state.dishes.length) {
-    list.append(el('p', { class: 'empty' }, 'Пока нет блюд. Нажмите «Добавить блюдо».'));
+    list.append(el('p', { class: 'empty' },
+      label('emptyNoDishes', 'Пока нет блюд. Нажмите «Добавить блюдо».')));
     return;
   }
 
@@ -136,9 +143,7 @@ export function renderDishes() {
   selectAllCb.checked = selected === total && total > 0;
   selectAllCb.indeterminate = selected > 0 && selected < total;
 
-  const selectAllLabelText = (selected === total || selected === 0)
-    ? 'Выбрать всё'
-    : `Выбрано ${selected} из ${total}`;
+  const selectAllLabelText = selectAllText(selected, total);
 
   list.append(el('label', { class: 'select-all-row' },
     selectAllCb,
@@ -210,7 +215,7 @@ export function renderDishes() {
       },
     },
       el('span', { class: 'dish-group-arrow' }, '▾'),
-      el('span', { class: 'dish-group-name' }, group.name || 'Без категории'),
+      el('span', { class: 'dish-group-name' }, group.name || label('noCategory', 'Без категории')),
       el('span', { class: 'dish-group-count' }, `(${groupTotal})`),
     );
 

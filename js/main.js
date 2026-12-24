@@ -1,6 +1,7 @@
 // ---------- Точка входа ----------
 import { state } from './state.js';
 import { load } from './storage.js';
+import { loadUiConfig, applyUiConfig } from './ui-config.js';
 import { renderAll, setTab } from './views.js';
 import {
   openDishModal, closeDishModal, saveDish, deleteDish,
@@ -14,7 +15,10 @@ import {
   importUnits, importDishes, pickFile, handleFileInput,
 } from './share.js';
 
-function init() {
+async function init() {
+  await loadUiConfig();
+  applyUiConfig();
+
   load();
 
   document.getElementById('add-dish-btn').addEventListener('click', () => openDishModal());
