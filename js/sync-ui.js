@@ -10,7 +10,11 @@ import {
   ensureFolder,
   findFile,
 } from './gdrive.js';
-import { updateSyncIndicator, triggerSyncNow } from './sync.js';
+import {
+  updateSyncIndicator,
+  checkSyncOnStartOrEnable,
+  resolveSyncConflict,
+} from './sync.js';
 import { renderAll } from './views.js';
 
 const SYNC_FILE = 'shopping-list.json';
@@ -120,6 +124,56 @@ export function setupSyncModal() {
   updateAuthButton();
   updateSyncIndicator();
 
+  const choiceModal = document.getElementById('sync-choice-modal');
+  const choiceText = document.getElementById('sync-choice-text');
+  const choicePull = document.getElementById('sync-choice-pull');
+  const choicePush = document.getElementById('sync-choice-push');
+  const choiceCancel = document.getElementById('sync-choice-cancel');
+
+  function closeChoiceModal() {
+    if (choiceModal) choiceModal.hidden = true;
+  }
+
+  window.addEventListener('sync:conflict', (e) => {
+    const d = e.detail || {};
+    if (choiceText) {
+      const legacyLabel = d.isLegacy ? ' (старый формат)' : '';
+      choiceText.textContent =
+        `В Google Drive есть данные: ${d.remoteCount} блюд${legacyLabel}. ` +
+        `В приложении: ${d.localCount} блюд. ` +
+        `Что сделать?`;
+    }
+    if (choiceModal) choiceModal.hidden = false;
+  });
+
+  window.addEventListener('sync:autosync-disabled', () => {
+    const cb = document.getElementById('gdrive-autosync-check');
+    if (cb) cb.checked = false;
+    updateSyncIndicator();
+  });
+
+  if (choicePull) {
+    choicePull.addEventListener('click', async () => {
+      closeChoiceModal();
+      await resolveSyncConflict('pull');
+      updateSyncIndicator();
+    });
+  }
+  if (choicePush) {
+    choicePush.addEventListener('click', async () => {
+      closeChoiceModal();
+      await resolveSyncConflict('push');
+      updateSyncIndicator();
+    });
+  }
+  if (choiceCancel) {
+    choiceCancel.addEventListener('click', async () => {
+      closeChoiceModal();
+      await resolveSyncConflict('cancel');
+      updateSyncIndicator();
+    });
+  }
+
   window.addEventListener('gdrive:authorized', () => {
     finishAuthFlow();
     updateAuthButton();
@@ -198,7 +252,7 @@ export function setupSyncModal() {
       save();
       updateSyncIndicator();
       if (state.sync.enabled) {
-        triggerSyncNow();
+        checkSyncOnStartOrEnable({ notify: true });
       }
     });
   }

@@ -1,6 +1,7 @@
 // ---------- Автосинхронизация с Google Drive ----------
 import { state } from './state.js';
 import { save } from './storage.js';
+import { DEFAULT_UNITS } from './config.js';
 import { isAuthorized, saveJsonToDrive, downloadFile, ensureFolder, findFile } from './gdrive.js';
 import { renderAll } from './views.js';
 
@@ -12,6 +13,7 @@ let isApplyingRemote = false;
 let pushInFlight = false;
 let pushAgain = false;
 let remoteAppliedThisSession = false;
+let pendingRemote = null;
 
 export function initSync() {
   window.addEventListener('data:changed', () => {
@@ -22,9 +24,8 @@ export function initSync() {
 
   window.addEventListener('gdrive:authorized', () => {
     updateSyncIndicator();
-    if (state.sync.enabled) {
-      pullAndMerge({ silent: true });
-    }
+    // notify: false, потому что UI сам показывает «Google Drive подключён!»
+    checkSyncOnStartOrEnable({ notify: false });
   });
 
   window.addEventListener('gdrive:error', () => {
@@ -43,12 +44,12 @@ export function initSync() {
     if (state.sync.pending) {
       schedulePush();
     } else {
-      pullIfRemoteNewer();
+      syncFromRemoteIfNewer();
     }
   });
 
   if (state.sync.enabled && isAuthorized()) {
-    pullIfRemoteNewer();
+    checkSyncOnStartOrEnable({ notify: false });
   }
 
   updateSyncIndicator();
@@ -56,6 +57,43 @@ export function initSync() {
 
 function isAutoSyncEnabled() {
   return !!state.sync.enabled && isAuthorized();
+}
+
+function unitsDifferFromDefault(units) {
+  if (!Array.isArray(units)) return false;
+  const def = DEFAULT_UNITS.map(u => ({
+    id: u.id, label: u.label, baseId: u.baseId, factor: u.factor, builtin: u.builtin,
+  }));
+  try {
+    return JSON.stringify(units) !== JSON.stringify(def);
+  } catch (e) {
+    return true;
+  }
+}
+
+function hasLocalData() {
+  return state.dishes.length > 0 || unitsDifferFromDefault(state.units);
+}
+
+function hasRemoteData(remote) {
+  if (!remote) return false;
+  const dishes = Array.isArray(remote.dishes) ? remote.dishes.length : 0;
+  if (dishes > 0) return true;
+  if (Array.isArray(remote.units) && unitsDifferFromDefault(remote.units)) return true;
+  return false;
+}
+
+function dataEqual(remote) {
+  try {
+    const localDishes = JSON.stringify(state.dishes);
+    const remoteDishes = JSON.stringify(remote.dishes || []);
+    if (localDishes !== remoteDishes) return false;
+    const localUnits = JSON.stringify(state.units);
+    const remoteUnits = JSON.stringify(remote.units || []);
+    return localUnits === remoteUnits;
+  } catch (e) {
+    return false;
+  }
 }
 
 function schedulePush() {
@@ -66,6 +104,22 @@ function schedulePush() {
     syncTimer = null;
     pushIfNeeded();
   }, DEBOUNCE_MS);
+}
+
+async function pushLocalToDriveInternal() {
+  const now = new Date().toISOString();
+  await saveJsonToDrive(SYNC_FILE, {
+    type: 'shopping-list-sync',
+    version: 1,
+    updatedAt: now,
+    dishes: state.dishes,
+    units: state.units,
+  });
+  state.meta.updatedAt = now;
+  state.sync.pending = false;
+  state.sync.lastSyncAt = now;
+  state.sync.lastError = null;
+  save();
 }
 
 async function pushIfNeeded() {
@@ -80,17 +134,7 @@ async function pushIfNeeded() {
   updateSyncIndicator();
 
   try {
-    const now = state.meta.updatedAt || new Date().toISOString();
-    await saveJsonToDrive(SYNC_FILE, {
-      type: 'shopping-list-sync',
-      version: 1,
-      updatedAt: now,
-      dishes: state.dishes,
-      units: state.units,
-    });
-    state.sync.pending = false;
-    state.sync.lastSyncAt = new Date().toISOString();
-    save();
+    await pushLocalToDriveInternal();
   } catch (e) {
     state.sync.lastError = e.message;
     console.error('Sync push error:', e);
@@ -105,31 +149,153 @@ async function pushIfNeeded() {
   }
 }
 
-async function pullIfRemoteNewer() {
+export async function checkSyncOnStartOrEnable(opts = {}) {
+  if (!isAuthorized()) return;
+  if (state.sync.isSyncing) return;
+  if (pendingRemote) return; // уже открыто окно выбора конфликта
+
+  state.sync.isSyncing = true;
+  state.sync.lastError = null;
+  updateSyncIndicator();
+
+  try {
+    const remote = await fetchRemoteData();
+    const localHas = hasLocalData();
+    const remoteHas = hasRemoteData(remote);
+
+    // Drive пуст
+    if (!remoteHas) {
+      if (localHas) {
+        await pushLocalToDriveInternal();
+        if (opts.notify) alert('Данные сохранены в Google Drive.');
+      } else {
+        state.sync.pending = false;
+        save();
+      }
+      return;
+    }
+
+    // Локально пусто, в Drive есть данные — автоматически загружаем
+    if (!localHas) {
+      await applyRemoteData(remote, { silent: true });
+      state.sync.lastSyncAt = new Date().toISOString();
+      state.sync.pending = false;
+      state.sync.lastError = null;
+      save();
+      if (opts.notify) alert('Данные загружены из Google Drive.');
+      return;
+    }
+
+    // Оба набора есть и совпадают
+    if (dataEqual(remote)) {
+      if (remote._isLegacy) {
+        await pushLocalToDriveInternal();
+      } else {
+        state.sync.lastSyncAt = new Date().toISOString();
+        state.sync.pending = false;
+        state.sync.lastError = null;
+        save();
+      }
+      return;
+    }
+
+    // Оба есть и различаются — спрашиваем пользователя
+    pendingRemote = remote;
+    const detail = {
+      localCount: state.dishes.length,
+      remoteCount: Array.isArray(remote.dishes) ? remote.dishes.length : 0,
+      localUpdatedAt: state.meta.updatedAt,
+      remoteUpdatedAt: remote.updatedAt || null,
+      isLegacy: !!remote._isLegacy,
+    };
+    window.dispatchEvent(new CustomEvent('sync:conflict', { detail }));
+  } catch (e) {
+    state.sync.lastError = e.message;
+    console.error('Sync check error:', e);
+  } finally {
+    state.sync.isSyncing = false;
+    updateSyncIndicator();
+  }
+}
+
+export async function resolveSyncConflict(choice) {
+  const remote = pendingRemote;
+  pendingRemote = null;
+
+  if (choice === 'cancel') {
+    // Отмена: выключаем автосинхронизацию, чтобы ничего не перетереть
+    state.sync.enabled = false;
+    save();
+    window.dispatchEvent(new CustomEvent('sync:autosync-disabled'));
+    updateSyncIndicator();
+    return;
+  }
+
+  if (choice === 'pull' && remote) {
+    state.sync.isSyncing = true;
+    updateSyncIndicator();
+    try {
+      await applyRemoteData(remote, { silent: true });
+      state.sync.lastSyncAt = new Date().toISOString();
+      state.sync.pending = false;
+      state.sync.lastError = null;
+      save();
+      alert('Данные загружены из Google Drive.');
+    } catch (e) {
+      state.sync.lastError = e.message;
+      alert('Ошибка: ' + e.message);
+    } finally {
+      state.sync.isSyncing = false;
+      updateSyncIndicator();
+    }
+    return;
+  }
+
+  if (choice === 'push') {
+    state.sync.isSyncing = true;
+    updateSyncIndicator();
+    try {
+      await pushLocalToDriveInternal();
+      alert('Локальные данные сохранены в Google Drive.');
+    } catch (e) {
+      state.sync.lastError = e.message;
+      alert('Ошибка: ' + e.message);
+    } finally {
+      state.sync.isSyncing = false;
+      updateSyncIndicator();
+    }
+  }
+}
+
+async function syncFromRemoteIfNewer() {
   if (!isAutoSyncEnabled()) return;
   if (pushInFlight) return;
+  if (pendingRemote) return;
 
   state.sync.isSyncing = true;
   updateSyncIndicator();
 
   try {
     const remote = await fetchRemoteData();
-    if (!remote) {
-      if (state.meta.updatedAt) {
-        schedulePush();
+    if (!remote) return;
+
+    if (remote._isLegacy) {
+      // Старый формат: подтягиваем только если локально пусто
+      if (!hasLocalData()) {
+        await applyRemoteData(remote, { silent: true });
+        state.sync.lastSyncAt = new Date().toISOString();
+        save();
       }
       return;
     }
+
     const remoteTime = remote.updatedAt ? Date.parse(remote.updatedAt) : 0;
     const localTime = state.meta.updatedAt ? Date.parse(state.meta.updatedAt) : 0;
-    const localIsEmpty = state.dishes.length === 0 && (!state.units || state.units.length === 0);
 
-    if (remoteTime > localTime || (remote._isLegacy && localIsEmpty)) {
-      applyRemoteData(remote);
+    if (remoteTime > localTime) {
+      await applyRemoteData(remote, { silent: true });
       state.sync.lastSyncAt = new Date().toISOString();
       save();
-    } else if (localTime > remoteTime) {
-      schedulePush();
     }
   } catch (e) {
     state.sync.lastError = e.message;
@@ -140,58 +306,33 @@ async function pullIfRemoteNewer() {
   }
 }
 
-async function pullAndMerge(opts = {}) {
-  if (!isAuthorized()) return;
-  state.sync.isSyncing = true;
-  updateSyncIndicator();
-  try {
-    const remote = await fetchRemoteData();
-    if (remote) {
-      const remoteTime = remote.updatedAt ? Date.parse(remote.updatedAt) : 0;
-      const localTime = state.meta.updatedAt ? Date.parse(state.meta.updatedAt) : 0;
-      const localIsEmpty = state.dishes.length === 0 && (!state.units || state.units.length === 0);
-
-      if (remoteTime > localTime || (remote._isLegacy && localIsEmpty)) {
-        applyRemoteData(remote, opts);
-        state.sync.lastSyncAt = new Date().toISOString();
-        save();
-      } else if (localTime > remoteTime) {
-        state.sync.pending = true;
-        await pushIfNeeded();
-      }
-    } else if (state.meta.updatedAt) {
-      state.sync.pending = true;
-      await pushIfNeeded();
-    }
-  } catch (e) {
-    state.sync.lastError = e.message;
-    console.error('Sync pullAndMerge error:', e);
-  } finally {
-    state.sync.isSyncing = false;
-    updateSyncIndicator();
-  }
-}
-
-function applyRemoteData(remote, opts = {}) {
+async function applyRemoteData(remote, opts = {}) {
   isApplyingRemote = true;
   try {
     if (Array.isArray(remote.dishes)) state.dishes = remote.dishes;
     if (Array.isArray(remote.units)) state.units = remote.units;
+
     if (remote._isLegacy) {
-      // Если подтянули старый формат — назначаем updatedAt,
-      // чтобы следующий push создал уже единый shopping-list.json
       state.meta.updatedAt = new Date().toISOString();
     } else if (remote.updatedAt) {
       state.meta.updatedAt = remote.updatedAt;
     }
+
     save();
     renderAll();
+
     if (!opts.silent && !remoteAppliedThisSession) {
       remoteAppliedThisSession = true;
       alert('Данные загружены из Google Drive.');
     }
-    if (remote._isLegacy && state.sync.enabled && isAuthorized()) {
-      schedulePush();
+
+    // Старый формат после загрузки сразу конвертируем в единый файл
+    if (remote._isLegacy) {
+      try {
+        await pushLocalToDriveInternal();
+      } catch (e) {
+        console.warn('Не удалось сконвертировать старый формат в shopping-list.json:', e);
+      }
     }
   } finally {
     isApplyingRemote = false;
@@ -201,14 +342,13 @@ function applyRemoteData(remote, opts = {}) {
 async function fetchRemoteData() {
   const folderId = await ensureFolder();
 
-  // 1. Основной файл нового формата
   const fileId = await findFile(folderId, SYNC_FILE);
   if (fileId) {
     const text = await downloadFile(fileId);
     return JSON.parse(text);
   }
 
-  // 2. Фолбэк: старые отдельные файлы dishes.json / settings.json
+  // Фолбэк на старый формат
   const dishesId = await findFile(folderId, 'dishes.json');
   const settingsId = await findFile(folderId, 'settings.json');
   if (!dishesId && !settingsId) return null;
@@ -297,7 +437,6 @@ function syncStatusText() {
   return 'Готово к синхронизации.';
 }
 
-/** Явно запустить сравнение с Google Drive (при включении автосинхронизации) */
 export function triggerSyncNow() {
-  pullIfRemoteNewer();
+  checkSyncOnStartOrEnable({ notify: true });
 }

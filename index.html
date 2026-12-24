@@ -180,6 +180,25 @@
     </div>
   </div>
 
+  <!-- Модалка выбора при конфликте синхронизации -->
+  <div id="sync-choice-modal" class="modal" hidden>
+    <div class="modal-content">
+      <header class="modal-header">
+        <h2>Синхронизация</h2>
+      </header>
+      <div class="modal-body">
+        <p class="hint" id="sync-choice-text">
+          В Google Drive и в приложении есть разные данные. Что сделать?
+        </p>
+        <div class="data-actions">
+          <button id="sync-choice-pull" class="secondary" type="button">Загрузить из Drive</button>
+          <button id="sync-choice-push" class="secondary" type="button">Сохранить локальные в Drive</button>
+          <button id="sync-choice-cancel" class="secondary secondary-danger" type="button">Отмена (выключить автосинхронизацию)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <input id="file-input" type="file" accept=".json,application/json" hidden>
 
   <script type="module" src="js/main.js"></script>
