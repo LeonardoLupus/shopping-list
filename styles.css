@@ -532,12 +532,15 @@ html[data-theme="dark"] .modal-header .primary {
   opacity: 0.7;
 }
 
-.theme-toggle-icon {
+.theme-toggle-btn img {
   width: 24px;
   height: 24px;
   display: block;
   object-fit: contain;
   pointer-events: none;
+  flex-shrink: 0;     /* чтобы не растягивалось во flex */
+  max-width: 100%;    /* страховка */
+  max-height: 100%;
 }
 
 /* Все PNG — чёрные на прозрачном фоне, поэтому в тёмной теме инвертируем */
@@ -666,13 +669,14 @@ html[data-theme="dark"] .theme-toggle-icon {
   margin-left: 8px;
 }
 
-.settings-icon {
+.settings-btn img {
   width: 22px;
   height: 22px;
   display: block;
   object-fit: contain;
   pointer-events: none;
   filter: brightness(0) invert(1);
+  flex-shrink: 0;
 }
 
 /* ---------- Индикатор загрузки Google Drive ---------- */
