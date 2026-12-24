@@ -29,6 +29,7 @@ export function load() {
       lastError: null,
       isSyncing: false,
       pending: false,
+      accountEmail: null,
     };
   } catch (e) {
     console.error('Ошибка загрузки:', e);

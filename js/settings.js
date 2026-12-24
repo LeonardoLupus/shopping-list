@@ -137,7 +137,7 @@ export function saveSettings() {
   }
 
   state.units = state.editingUnits.map(u => ({ ...u }));
-  save();
+  saveData();
   closeSettingsModal();
   renderAll();
 }

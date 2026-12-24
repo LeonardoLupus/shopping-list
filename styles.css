@@ -693,3 +693,16 @@ button.is-loading::before {
 .sync-status[data-state="syncing"] { color: #b7791f; }
 .sync-status[data-state="pending"] { color: #b7791f; }
 .sync-status[data-state="error"]   { color: var(--danger); }
+
+.secondary.secondary-danger {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+.sync-account {
+  margin: 6px 2px 0;
+  font-size: 13px;
+  color: var(--muted);
+  word-break: break-all;
+}
+.sync-account[hidden] { display: none; }

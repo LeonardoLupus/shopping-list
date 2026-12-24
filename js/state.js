@@ -19,6 +19,7 @@ export const state = {
     lastError: null,
     isSyncing: false,
     pending: false,
+    accountEmail: null,
   },
 
   // Runtime (не сохраняется в localStorage)

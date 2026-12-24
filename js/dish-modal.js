@@ -238,7 +238,7 @@ export function saveDish() {
   if (idx >= 0) state.dishes[idx] = state.editing;
   else state.dishes.push(state.editing);
 
-  save();
+  saveData();
   closeDishModal();
   renderAll();
 }
@@ -248,7 +248,7 @@ export function deleteDish() {
   if (!confirm(`Удалить блюдо «${state.editing.name || 'без названия'}»?`)) return;
   delete state.excludedDishes[state.editing.id];
   state.dishes = state.dishes.filter(d => d.id !== state.editing.id);
-  save();
+  saveData();
   closeDishModal();
   renderAll();
 }

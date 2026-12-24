@@ -56,7 +56,7 @@ export function createDishCard(dish) {
       const v = parseFloat(raw);
       if (raw !== '' && Number.isFinite(v) && v > 0) {
         dish.multiplier = v;
-        save();
+        saveData();
         card.classList.toggle('has-multiplier', v !== 1);
       }
     },
@@ -66,7 +66,7 @@ export function createDishCard(dish) {
       if (raw === '' || !Number.isFinite(v) || v <= 0) {
         e.target.value = '1';
         dish.multiplier = 1;
-        save();
+        saveData();
         card.classList.remove('has-multiplier');
       }
     },

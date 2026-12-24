@@ -1,8 +1,12 @@
 // ---------- Google Drive интеграция ----------
+import { state } from './state.js';
 import { uiConfig } from './ui-config.js';
 
 const DRIVE_API = 'https://www.googleapis.com/drive/v3/files';
 const UPLOAD_API = 'https://www.googleapis.com/upload/drive/v3/files';
+const USERINFO_URL = 'https://www.googleapis.com/oauth2/v3/userinfo';
+const EMAIL_KEY = 'gdrive_email';
+const SCOPE = 'openid email https://www.googleapis.com/auth/drive.file';
 
 let tokenClient = null;
 let accessToken = null;
@@ -49,6 +53,19 @@ function waitForGis() {
   });
 }
 
+async function fetchUserEmail(token) {
+  try {
+    const resp = await fetch(USERINFO_URL, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!resp.ok) return null;
+    const data = await resp.json();
+    return data.email || null;
+  } catch (e) {
+    return null;
+  }
+}
+
 export function initGoogleDrive() {
   if (tokenClient) return Promise.resolve(true);
   if (gisInitPromise) return gisInitPromise;
@@ -68,7 +85,7 @@ export function initGoogleDrive() {
     }
     tokenClient = google.accounts.oauth2.initTokenClient({
       client_id: clientId,
-      scope: 'https://www.googleapis.com/auth/drive.file',
+      scope: SCOPE,
       callback: (resp) => {
         if (resp.error) {
           console.error('Google Drive auth error:', resp.error);
@@ -79,7 +96,15 @@ export function initGoogleDrive() {
         const expiresIn = (resp.expires_in || 3600) * 1000;
         localStorage.setItem('gdrive_token', accessToken);
         localStorage.setItem('gdrive_token_exp', String(Date.now() + expiresIn));
+        state.sync.accountEmail = null;
         window.dispatchEvent(new CustomEvent('gdrive:authorized'));
+        fetchUserEmail(accessToken).then(email => {
+          if (email) {
+            state.sync.accountEmail = email;
+            localStorage.setItem(EMAIL_KEY, email);
+            window.dispatchEvent(new CustomEvent('gdrive:account'));
+          }
+        });
       },
     });
     return true;
@@ -96,7 +121,8 @@ export async function authorizeGoogleDrive() {
     }));
     return;
   }
-  tokenClient.requestAccessToken({ prompt: '' });
+  // select_account — всегда показывать выбор аккаунта
+  tokenClient.requestAccessToken({ prompt: 'select_account' });
 }
 
 export function restoreToken() {
@@ -104,22 +130,32 @@ export function restoreToken() {
   const exp = parseInt(localStorage.getItem('gdrive_token_exp') || '0', 10);
   if (token && exp > Date.now()) {
     accessToken = token;
+    state.sync.accountEmail = localStorage.getItem(EMAIL_KEY) || null;
     return true;
   }
   if (token) {
     localStorage.removeItem('gdrive_token');
     localStorage.removeItem('gdrive_token_exp');
   }
+  localStorage.removeItem(EMAIL_KEY);
+  state.sync.accountEmail = null;
   return false;
 }
 
-export function revokeGoogleDrive() {
-  if (accessToken && window.google?.accounts?.oauth2) {
-    google.accounts.oauth2.revoke(accessToken);
-  }
+export async function revokeGoogleDrive() {
+  const token = accessToken;
   accessToken = null;
+  state.sync.accountEmail = null;
   localStorage.removeItem('gdrive_token');
   localStorage.removeItem('gdrive_token_exp');
+  localStorage.removeItem(EMAIL_KEY);
+  if (token && window.google?.accounts?.oauth2) {
+    try {
+      google.accounts.oauth2.revoke(token, () => {});
+    } catch (e) {
+      console.warn('Google revoke error:', e);
+    }
+  }
 }
 
 async function driveFetch(url, options = {}) {
@@ -131,8 +167,11 @@ async function driveFetch(url, options = {}) {
   const resp = await fetch(url, { ...options, headers });
   if (resp.status === 401) {
     accessToken = null;
+    state.sync.accountEmail = null;
     localStorage.removeItem('gdrive_token');
     localStorage.removeItem('gdrive_token_exp');
+    localStorage.removeItem(EMAIL_KEY);
+    window.dispatchEvent(new CustomEvent('gdrive:expired'));
     throw new Error('Токен Google Drive истёк. Нажмите «Подключить Google Drive» заново.');
   }
   if (!resp.ok) {
