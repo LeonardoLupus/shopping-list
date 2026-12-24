@@ -134,7 +134,19 @@ button { font-family: inherit; cursor: pointer; }
   margin-top: 24px;
 }
 
-#add-dish-btn { width: 100%; margin-top: 4px; }
+/* ---------- Нижняя панель с кнопкой «Добавить блюдо» ---------- */
+.add-dish-bar {
+  padding: 8px 16px 10px;
+  background: var(--bg);
+}
+.add-dish-bar[hidden] {
+  display: none;
+}
+
+#add-dish-btn {
+  width: 100%;
+  margin: 0;
+}
 
 /* ---------- «Выбрать всё» ---------- */
 .select-all-row {
@@ -741,6 +753,10 @@ button.is-loading::before {
 .header-btn.header-btn-left {
   right: auto;
   left: 8px;
+}
+
+.header-btn.header-btn-copy {
+  right: 52px;
 }
 
 /* Бейдж-индикатор на кнопке синхронизации */

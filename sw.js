@@ -1,4 +1,4 @@
-const CACHE = 'shopping-list-v30';
+const CACHE = 'shopping-list-v32';
 
 const ASSETS = [
   './',
@@ -11,6 +11,7 @@ const ASSETS = [
   './locales/de.json',
   './icons/icon-192.png',
   './icons/icon-512.png',
+  './icons/icon-copy.png',
   './icons/icon-maskable-512.png',
   './icons/icon-180.png',
   './icons/favicon.png',

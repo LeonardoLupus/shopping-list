@@ -10,6 +10,13 @@ export function setTab(tab) {
   });
   document.getElementById('dishes-view').hidden = tab !== 'dishes';
   document.getElementById('shopping-view').hidden = tab !== 'shopping';
+
+  const addBar = document.getElementById('add-dish-bar');
+  if (addBar) addBar.hidden = tab !== 'dishes';
+
+  const copyBtn = document.getElementById('copy-btn');
+  if (copyBtn) copyBtn.hidden = tab !== 'shopping';
+
   if (tab === 'shopping') renderShopping();
 }
 

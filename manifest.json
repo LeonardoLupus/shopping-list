@@ -58,6 +58,7 @@
       "settingsIcon": "icons/icon-setting.png",
       "shareIcon": "icons/icon-share.png",
       "userIcon": "icons/icon-user.png",
+      "copyIcon": "icons/icon-copy.png",
       "darkModeIcon": "icons/icon-dark_mode.png",
       "lightModeIcon": "icons/icon-light_mode.png",
       "favicon": "icons/favicon.png",

@@ -19,6 +19,7 @@ import {
 import {
   openSyncModal, closeSyncModal, setupSyncModal,
 } from './sync-ui.js';
+import { copyShoppingListToClipboard } from './shopping.js';
 import { initGoogleDrive, restoreToken } from './gdrive.js';
 import { initSync } from './sync.js';
 
@@ -40,6 +41,8 @@ async function init() {
   document.getElementById('settings-save').addEventListener('click', saveSettings);
   document.getElementById('add-unit-btn').addEventListener('click', addUnit);
   document.getElementById('reset-units-btn').addEventListener('click', resetUnits);
+
+  document.getElementById('copy-btn').addEventListener('click', copyShoppingListToClipboard);
 
   document.getElementById('theme-toggle-btn').addEventListener('click', toggleTheme);
 

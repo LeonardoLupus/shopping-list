@@ -54,7 +54,7 @@ export function aggregate() {
   return items;
 }
 
-export function formatAmount(item) {
+export function formatAmountParts(item) {
   const a = item.amount;
   const rootId = item.rootId;
   const root = getUnit(rootId);
@@ -62,16 +62,21 @@ export function formatAmount(item) {
   if (rootId === 'g') {
     const kg = getUnit('kg');
     if (kg && getRootId('kg') === 'g' && getFactorToRoot('kg') === 1000 && a >= 1000) {
-      return `${round2(a / 1000)} ${kg.label}`;
+      return { value: String(round2(a / 1000)), unit: kg.label };
     }
   } else if (rootId === 'ml') {
     const l = getUnit('l');
     if (l && getRootId('l') === 'ml' && getFactorToRoot('l') === 1000 && a >= 1000) {
-      return `${round2(a / 1000)} ${l.label}`;
+      return { value: String(round2(a / 1000)), unit: l.label };
     }
   }
 
-  return `${round2(a)} ${root ? root.label : rootId}`;
+  return { value: String(round2(a)), unit: root ? root.label : rootId };
+}
+
+export function formatAmount(item) {
+  const { value, unit } = formatAmountParts(item);
+  return `${value} ${unit}`;
 }
 
 // ---------- Автодополнение ингредиентов ----------

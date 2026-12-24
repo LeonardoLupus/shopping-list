@@ -2,7 +2,7 @@
 import { state } from './state.js';
 import { el, round2 } from './utils.js';
 import { save } from './storage.js';
-import { aggregate, formatAmount, isDishSelected } from './data.js';
+import { aggregate, formatAmountParts, isDishSelected } from './data.js';
 import { t } from './i18n.js';
 
 export function renderShopping() {
@@ -40,10 +40,12 @@ export function renderShopping() {
       },
     });
 
+    const parts = formatAmountParts(item);
+
     li.append(
       cb,
       el('span', { class: 'shopping-name' }, item.name),
-      el('span', { class: 'shopping-amount' }, formatAmount(item)),
+      el('span', { class: 'shopping-amount' }, `${parts.value} ${parts.unit}`),
     );
 
     if (item.mixed) {
@@ -54,5 +56,61 @@ export function renderShopping() {
     }
 
     list.append(li);
+  }
+}
+
+// ---------- Копирование списка покупок ----------
+async function copyTextToClipboard(text) {
+  if (navigator.clipboard && window.isSecureContext) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch (e) {
+      // fallback ниже
+    }
+  }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '0';
+    ta.style.left = '0';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, ta.value.length);
+    let ok = false;
+    try {
+      ok = document.execCommand('copy');
+    } catch (e) {
+      ok = false;
+    }
+    document.body.removeChild(ta);
+    return ok;
+  } catch (e) {
+    return false;
+  }
+}
+
+export async function copyShoppingListToClipboard() {
+  const items = aggregate();
+  if (!items.length) {
+    alert(t('copyEmpty', null, 'Shopping list is empty.'));
+    return;
+  }
+
+  const lines = items.map(item => {
+    const { value, unit } = formatAmountParts(item);
+    return `${item.name} - ${value} (${unit})`;
+  });
+
+  const text = lines.join('\n');
+  const ok = await copyTextToClipboard(text);
+
+  if (ok) {
+    alert(t('copyDone', null, 'Shopping list copied to clipboard.'));
+  } else {
+    alert(t('copyFailed', null, 'Could not copy to clipboard.'));
   }
 }

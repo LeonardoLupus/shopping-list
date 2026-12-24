@@ -24,6 +24,10 @@
       <span id="sync-indicator" class="sync-indicator-badge" hidden></span>
     </button>
     <span data-label="appTitle">Shopping List</span>
+    <button id="copy-btn" class="icon-btn header-btn header-btn-copy" type="button"
+            aria-label="Copy shopping list" data-label-aria="copyAria" hidden>
+      <img src="icons/icon-copy.png" alt="" data-img="copyIcon">
+    </button>
     <button id="settings-btn" class="icon-btn header-btn" type="button"
             aria-label="Settings" data-label-aria="settingsAria">
       <img src="icons/icon-setting.png" alt="" class="settings-icon" data-img="settingsIcon">
@@ -33,13 +37,16 @@
   <main>
     <section id="dishes-view">
       <div id="dishes-list"></div>
-      <button id="add-dish-btn" class="primary" type="button" data-label="addDish">+ Add dish</button>
     </section>
 
     <section id="shopping-view" hidden>
       <div id="shopping-list"></div>
     </section>
   </main>
+
+  <div id="add-dish-bar" class="add-dish-bar">
+    <button id="add-dish-btn" class="primary" type="button" data-label="addDish">+ Add dish</button>
+  </div>
 
   <nav class="tabbar">
     <button type="button" data-tab="dishes" class="active" data-label="tabDishes">Dishes</button>
