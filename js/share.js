@@ -1,13 +1,184 @@
-// ---------- «Поделиться»: экспорт/импорт JSON ----------
+// ---------- «Поделиться»: экспорт/импорт JSON + Google Drive ----------
 import { state } from './state.js';
 import { dateStamp, downloadJson, uuid, normalizeName } from './utils.js';
 import { save } from './storage.js';
 import { getUnit, validateUnits } from './units.js';
 import { recipesEqual } from './data.js';
 import { renderAll } from './views.js';
+import {
+  authorizeGoogleDrive,
+  isAuthorized,
+  saveJsonToDrive,
+  downloadFile,
+  ensureFolder,
+  findFile,
+} from './gdrive.js';
+
+const DRIVE_BTN_IDS = [
+  'gdrive-auth-btn',
+  'gdrive-save-dishes-btn',
+  'gdrive-save-settings-btn',
+  'gdrive-load-btn',
+];
+
+let authTimeoutId = null;
+
+function updateAuthButton() {
+  const btn = document.getElementById('gdrive-auth-btn');
+  if (!btn) return;
+  if (isAuthorized()) {
+    btn.textContent = 'Google Drive подключён ✓';
+  } else {
+    btn.textContent = 'Подключить Google Drive';
+  }
+}
+
+function setDriveBusy(activeBtn, loadingText) {
+  DRIVE_BTN_IDS.forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.disabled = true;
+  });
+  if (activeBtn) {
+    if (!activeBtn.dataset.origText) {
+      activeBtn.dataset.origText = activeBtn.textContent;
+    }
+    activeBtn.textContent = loadingText;
+    activeBtn.classList.add('is-loading');
+  }
+}
+
+function clearDriveBusy() {
+  DRIVE_BTN_IDS.forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.disabled = false;
+    el.classList.remove('is-loading');
+    if (el.dataset.origText) {
+      el.textContent = el.dataset.origText;
+      delete el.dataset.origText;
+    }
+  });
+  updateAuthButton();
+}
+
+function ensureAuth() {
+  if (!isAuthorized()) {
+    alert('Сначала подключите Google Drive (кнопка «Подключить Google Drive»).');
+    return false;
+  }
+  return true;
+}
+
+function beginAuthFlow(btn) {
+  setDriveBusy(btn, 'Подключение...');
+  if (authTimeoutId) clearTimeout(authTimeoutId);
+  authTimeoutId = setTimeout(() => {
+    authTimeoutId = null;
+    clearDriveBusy();
+    alert('Авторизация не завершена. Попробуйте ещё раз.');
+  }, 90000);
+}
+
+function finishAuthFlow() {
+  if (authTimeoutId) {
+    clearTimeout(authTimeoutId);
+    authTimeoutId = null;
+  }
+  clearDriveBusy();
+}
+
+export function setupGoogleDriveButtons() {
+  updateAuthButton();
+
+  window.addEventListener('gdrive:authorized', () => {
+    finishAuthFlow();
+    alert('Google Drive подключён!');
+  });
+
+  window.addEventListener('gdrive:error', (e) => {
+    finishAuthFlow();
+    if (e.detail === 'popup_closed_by_user') return;
+    alert('Ошибка авторизации Google Drive: ' + (e.detail || 'неизвестная ошибка'));
+  });
+
+  document.getElementById('gdrive-auth-btn').addEventListener('click', () => {
+    if (isAuthorized()) {
+      alert('Google Drive уже подключён.');
+      return;
+    }
+    const btn = document.getElementById('gdrive-auth-btn');
+    beginAuthFlow(btn);
+    authorizeGoogleDrive();
+  });
+
+  document.getElementById('gdrive-save-dishes-btn').addEventListener('click', async () => {
+    if (!ensureAuth()) return;
+    const btn = document.getElementById('gdrive-save-dishes-btn');
+    setDriveBusy(btn, 'Сохранение...');
+    try {
+      await saveJsonToDrive('dishes.json', { dishes: state.dishes });
+      clearDriveBusy();
+      alert('Блюда сохранены в Google Drive.');
+    } catch (err) {
+      clearDriveBusy();
+      alert('Ошибка: ' + err.message);
+    }
+  });
+
+  document.getElementById('gdrive-save-settings-btn').addEventListener('click', async () => {
+    if (!ensureAuth()) return;
+    const btn = document.getElementById('gdrive-save-settings-btn');
+    setDriveBusy(btn, 'Сохранение...');
+    try {
+      await saveJsonToDrive('settings.json', { units: state.units });
+      clearDriveBusy();
+      alert('Настройки сохранены в Google Drive.');
+    } catch (err) {
+      clearDriveBusy();
+      alert('Ошибка: ' + err.message);
+    }
+  });
+
+  document.getElementById('gdrive-load-btn').addEventListener('click', async () => {
+    if (!ensureAuth()) return;
+    const btn = document.getElementById('gdrive-load-btn');
+    setDriveBusy(btn, 'Загрузка...');
+    try {
+      const folderId = await ensureFolder();
+      const dishesId = await findFile(folderId, 'dishes.json');
+      const settingsId = await findFile(folderId, 'settings.json');
+      if (!dishesId && !settingsId) {
+        clearDriveBusy();
+        alert('В папке Drive пока нет файлов dishes.json / settings.json.');
+        return;
+      }
+      // Временно возвращаем кнопки, чтобы пользователь мог нажать «ОК» в confirm
+      clearDriveBusy();
+      if (!confirm('Загрузить данные из Google Drive? Текущие блюда и настройки будут заменены.')) return;
+      setDriveBusy(btn, 'Загрузка...');
+      if (settingsId) {
+        const data = JSON.parse(await downloadFile(settingsId));
+        if (Array.isArray(data.units)) state.units = data.units;
+      }
+      if (dishesId) {
+        const data = JSON.parse(await downloadFile(dishesId));
+        if (Array.isArray(data.dishes)) state.dishes = data.dishes;
+      }
+      save();
+      renderAll();
+      clearDriveBusy();
+      alert('Данные загружены из Google Drive.');
+    } catch (err) {
+      clearDriveBusy();
+      alert('Ошибка: ' + err.message);
+    }
+  });
+}
 
 export function openShareModal() {
   document.getElementById('share-modal').hidden = false;
+  updateAuthButton();
 }
 
 export function closeShareModal() {

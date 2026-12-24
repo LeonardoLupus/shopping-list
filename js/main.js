@@ -13,7 +13,9 @@ import {
 import {
   openShareModal, closeShareModal, exportUnits, exportDishes,
   importUnits, importDishes, pickFile, handleFileInput,
+  setupGoogleDriveButtons,
 } from './share.js';
+import { initGoogleDrive, restoreToken } from './gdrive.js';
 
 async function init() {
   await loadUiConfig();
@@ -52,6 +54,10 @@ async function init() {
   document.querySelectorAll('.tabbar button').forEach(btn => {
     btn.addEventListener('click', () => setTab(btn.dataset.tab));
   });
+
+  setupGoogleDriveButtons();
+  restoreToken();
+  initGoogleDrive(); // фоновая инициализация, не блокируем UI
 
   renderAll();
 

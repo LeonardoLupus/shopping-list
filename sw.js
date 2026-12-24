@@ -1,4 +1,4 @@
-const CACHE = 'shopping-list-v15';
+const CACHE = 'shopping-list-v19';
 
 const ASSETS = [
   './',
@@ -19,6 +19,7 @@ const ASSETS = [
   './js/units.js',
   './js/data.js',
   './js/ui-config.js',
+  './js/gdrive.js',
   './js/dishes-list.js',
   './js/dish-modal.js',
   './js/shopping.js',
@@ -48,8 +49,8 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
 
-  // manifest.json — network-first: свежие правки видны сразу
-  if (req.url.endsWith('/manifest.json')) {
+  // manifest.json — network-first (учитываем query-параметры через pathname)
+  if (new URL(req.url).pathname.endsWith('/manifest.json')) {
     event.respondWith(
       fetch(req).then((resp) => {
         if (resp.ok) {
@@ -62,7 +63,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Остальное — cache-first
   event.respondWith(
     caches.match(req).then((cached) => {
       if (cached) return cached;

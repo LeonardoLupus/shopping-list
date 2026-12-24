@@ -13,6 +13,8 @@
   <link rel="apple-touch-icon" href="icons/icon-180.png" data-img="appleTouchIcon">
   <title>Список покупок</title>
   <link rel="stylesheet" href="styles.css">
+  <script src="https://accounts.google.com/gsi/client" async defer
+        onload="window.dispatchEvent(new Event('gis:loaded'))"></script>
 </head>
 <body>
   <header class="app-header">
@@ -117,6 +119,14 @@
       </header>
       <div class="modal-body">
         <p class="hint" data-label-html="shareHint">Экспорт сохраняет JSON-файл...</p>
+
+        <h3 class="section-title">Google Drive</h3>
+            <div class="data-actions">
+            <button id="gdrive-auth-btn" class="secondary" type="button">Подключить Google Drive</button>
+            <button id="gdrive-save-dishes-btn" class="secondary" type="button">Сохранить блюда в Drive</button>
+            <button id="gdrive-save-settings-btn" class="secondary" type="button">Сохранить настройки в Drive</button>
+            <button id="gdrive-load-btn" class="secondary" type="button">Загрузить из Drive</button>
+        </div>
 
         <h3 class="section-title" data-label="shareUnitsTitle">Настройки (единицы)</h3>
         <div class="data-actions">

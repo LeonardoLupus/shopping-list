@@ -16,6 +16,10 @@
   ],
 
   "x-ui": {
+    "googleDrive": {
+      "clientId": "552987363192-2lbodke1vbi8odtk0kv33t87qp3mj18i.apps.googleusercontent.com",
+      "folderName": "Список покупок"
+    },
     "colors": {
       "bg": "#f5f7fa",
       "card": "#ffffff",

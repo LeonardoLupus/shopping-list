@@ -593,3 +593,31 @@ button { font-family: inherit; cursor: pointer; }
   pointer-events: none;
   filter: brightness(0) invert(1);
 }
+
+/* ---------- Индикатор загрузки Google Drive ---------- */
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+button.is-loading {
+  cursor: progress;
+}
+
+button.is-loading::before {
+  content: '';
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 8px;
+  vertical-align: -2px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: btn-spin 0.7s linear infinite;
+  box-sizing: border-box;
+}
+
+@keyframes btn-spin {
+  to { transform: rotate(360deg); }
+}
