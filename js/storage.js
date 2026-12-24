@@ -7,6 +7,7 @@ export function load() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) {
       state.units = DEFAULT_UNITS.map(u => ({ ...u }));
+      state.theme = 'light';
       return;
     }
     const data = JSON.parse(raw);
@@ -18,6 +19,8 @@ export function load() {
       ? data.collapsedCategories : {};
     state.units = Array.isArray(data.units) && data.units.length
       ? data.units : DEFAULT_UNITS.map(u => ({ ...u }));
+
+    state.theme = data.theme === 'dark' ? 'dark' : 'light';
 
     state.meta = (data.meta && typeof data.meta === 'object')
       ? { updatedAt: data.meta.updatedAt || null }
@@ -34,6 +37,7 @@ export function load() {
   } catch (e) {
     console.error('Ошибка загрузки:', e);
     state.units = DEFAULT_UNITS.map(u => ({ ...u }));
+    state.theme = 'light';
   }
 }
 
@@ -45,6 +49,7 @@ export function save() {
       excludedDishes: state.excludedDishes,
       collapsedCategories: state.collapsedCategories,
       units: state.units,
+      theme: state.theme || 'light',
       meta: state.meta,
       sync: { enabled: state.sync.enabled },
     }));

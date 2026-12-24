@@ -6,6 +6,7 @@ export const state = {
   collapsedCategories: {},
   units: [],
   activeTab: 'dishes',
+  theme: 'light',
 
   // Метаданные синхронизации
   meta: {

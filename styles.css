@@ -1,4 +1,5 @@
 :root {
+  color-scheme: light;
   --bg: #f5f7fa;
   --card: #ffffff;
   --text: #1a202c;
@@ -7,9 +8,35 @@
   --primary-hover: #276749;
   --danger: #e53e3e;
   --border: #e2e8f0;
+  --header-bg: #2f855a;
+  --header-text: #ffffff;
+  --on-primary: #ffffff;
+  --hover-bg: #edf2f7;
+  --disabled-bg: #f7fafc;
+  --multiplier-bg: #f0faf4;
+  --warning: #b7791f;
   --radius: 12px;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #12161f;
+  --card: #1e2532;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --primary: #48bb78;
+  --primary-hover: #38a169;
+  --danger: #f87171;
+  --border: #334155;
+  --header-bg: #14532d;
+  --header-text: #ffffff;
+  --on-primary: #0b1f14;
+  --hover-bg: #334155;
+  --disabled-bg: #17202e;
+  --multiplier-bg: rgba(72, 187, 120, 0.16);
+  --warning: #fbbf24;
 }
 
 * { box-sizing: border-box; }
@@ -30,8 +57,8 @@ body {
 
 .app-header {
   position: relative;
-  background: var(--primary);
-  color: #fff;
+  background: var(--header-bg, var(--primary));
+  color: var(--header-text, #fff);
   padding: 12px 16px;
   font-size: 17px;
   font-weight: 600;
@@ -75,7 +102,7 @@ button { font-family: inherit; cursor: pointer; }
 
 .primary {
   background: var(--primary);
-  color: #fff;
+  color: var(--on-primary, #fff);
   border: none;
   padding: 12px 16px;
   border-radius: var(--radius);
@@ -302,7 +329,7 @@ button { font-family: inherit; cursor: pointer; }
 }
 
 .dish-card.has-multiplier .mult-input {
-  background: #f0faf4;
+  background: var(--multiplier-bg);
   border-color: var(--primary);
   color: var(--primary);
   font-weight: 600;
@@ -371,8 +398,8 @@ button { font-family: inherit; cursor: pointer; }
   gap: 8px;
   padding: 10px 12px;
   padding-top: calc(10px + var(--safe-top));
-  background: var(--primary);
-  color: #fff;
+  background: var(--header-bg, var(--primary));
+  color: var(--header-text, #fff);
 }
 .modal-header h2 {
   flex: 1;
@@ -384,7 +411,7 @@ button { font-family: inherit; cursor: pointer; }
 .icon-btn {
   background: none;
   border: none;
-  color: #fff;
+  color: var(--header-text, #fff);
   font-size: 22px;
   padding: 4px 10px;
   line-height: 1;
@@ -402,6 +429,10 @@ button { font-family: inherit; cursor: pointer; }
   color: var(--primary);
   padding: 8px 14px;
   font-size: 15px;
+}
+html[data-theme="dark"] .modal-header .primary {
+  background: var(--primary);
+  color: var(--on-primary);
 }
 
 .modal-body {
@@ -462,6 +493,56 @@ button { font-family: inherit; cursor: pointer; }
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+/* ---------- Переключатель темы ---------- */
+.theme-setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  margin-bottom: 8px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.theme-label {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.theme-toggle-btn {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, opacity 0.15s;
+}
+.theme-toggle-btn:active {
+  opacity: 0.7;
+}
+
+.theme-toggle-icon {
+  width: 24px;
+  height: 24px;
+  display: block;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+/* Все PNG — чёрные на прозрачном фоне, поэтому в тёмной теме инвертируем */
+html[data-theme="dark"] .theme-toggle-icon {
+  filter: invert(1);
 }
 
 /* ---------- Строка ингредиента ---------- */
@@ -543,7 +624,7 @@ button { font-family: inherit; cursor: pointer; }
 
 .unit-row input:disabled,
 .unit-row select:disabled {
-  background: #f7fafc;
+  background: var(--disabled-bg);
   color: var(--muted);
 }
 
@@ -577,7 +658,7 @@ button { font-family: inherit; cursor: pointer; }
 }
 .suggestions li:hover,
 .suggestions li.active {
-  background: #edf2f7;
+  background: var(--hover-bg);
 }
 .sugg-hint {
   color: var(--muted);
@@ -637,7 +718,7 @@ button.is-loading::before {
   height: 10px;
   border-radius: 50%;
   background: #a0aec0;
-  border: 2px solid var(--primary);
+  border: 2px solid var(--header-bg, var(--primary));
   box-sizing: border-box;
   pointer-events: none;
   transition: background 0.2s;
@@ -690,8 +771,8 @@ button.is-loading::before {
   word-break: break-word;
 }
 .sync-status[data-state="synced"]  { color: var(--primary); }
-.sync-status[data-state="syncing"] { color: #b7791f; }
-.sync-status[data-state="pending"] { color: #b7791f; }
+.sync-status[data-state="syncing"] { color: var(--warning); }
+.sync-status[data-state="pending"] { color: var(--warning); }
 .sync-status[data-state="error"]   { color: var(--danger); }
 
 .secondary.secondary-danger {

@@ -5,10 +5,12 @@ import { save, saveData } from './storage.js';
 import { DEFAULT_UNITS } from './config.js';
 import { validateUnits, countUnitUsages } from './units.js';
 import { renderAll } from './views.js';
+import { updateThemeToggleUI } from './theme.js';
 
 export function openSettingsModal() {
   state.editingUnits = state.units.map(u => ({ ...u }));
   renderUnits();
+  updateThemeToggleUI();
   document.getElementById('settings-modal').hidden = false;
 }
 

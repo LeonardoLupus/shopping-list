@@ -2,14 +2,13 @@
 export const uiConfig = {
   labels: {},
   colors: {},
+  darkColors: {},
   images: {},
   googleDrive: {},
 };
 
 export async function loadUiConfig() {
   try {
-    // Cache-busting: даже если старый SW сидит на cache-first,
-    // уникальный query заставит его сходить в сеть за свежим manifest.json
     const resp = await fetch('./manifest.json?t=' + Date.now(), { cache: 'no-store' });
     if (!resp.ok) throw new Error('HTTP ' + resp.status);
     const data = await resp.json();
@@ -17,6 +16,7 @@ export async function loadUiConfig() {
     if (!ui || typeof ui !== 'object') return;
     if (ui.labels && typeof ui.labels === 'object') Object.assign(uiConfig.labels, ui.labels);
     if (ui.colors && typeof ui.colors === 'object') Object.assign(uiConfig.colors, ui.colors);
+    if (ui.darkColors && typeof ui.darkColors === 'object') Object.assign(uiConfig.darkColors, ui.darkColors);
     if (ui.images && typeof ui.images === 'object') Object.assign(uiConfig.images, ui.images);
     if (ui.googleDrive && typeof ui.googleDrive === 'object') Object.assign(uiConfig.googleDrive, ui.googleDrive);
   } catch (e) {
@@ -40,27 +40,6 @@ export function labelT(key, fallback, vars) {
 }
 
 export function applyUiConfig() {
-  const colorMap = {
-    bg: '--bg',
-    card: '--card',
-    text: '--text',
-    muted: '--muted',
-    primary: '--primary',
-    primaryHover: '--primary-hover',
-    danger: '--danger',
-    border: '--border',
-  };
-  const root = document.documentElement;
-  for (const [key, cssVar] of Object.entries(colorMap)) {
-    const val = uiConfig.colors[key];
-    if (typeof val === 'string' && val) root.style.setProperty(cssVar, val);
-  }
-
-  if (uiConfig.colors.primary) {
-    const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', uiConfig.colors.primary);
-  }
-
   document.querySelectorAll('[data-label]').forEach(node => {
     const v = uiConfig.labels[node.getAttribute('data-label')];
     if (v != null) node.textContent = v;

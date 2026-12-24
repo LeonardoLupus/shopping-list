@@ -2,6 +2,7 @@
 import { state } from './state.js';
 import { load } from './storage.js';
 import { loadUiConfig, applyUiConfig } from './ui-config.js';
+import { applyTheme, toggleTheme } from './theme.js';
 import { renderAll, setTab } from './views.js';
 import {
   openDishModal, closeDishModal, saveDish, deleteDish,
@@ -22,9 +23,9 @@ import { initSync } from './sync.js';
 
 async function init() {
   await loadUiConfig();
-  applyUiConfig();
-
   load();
+  applyUiConfig();
+  applyTheme(state.theme || 'light');
 
   document.getElementById('add-dish-btn').addEventListener('click', () => openDishModal());
   document.getElementById('modal-cancel').addEventListener('click', closeDishModal);
@@ -36,6 +37,8 @@ async function init() {
   document.getElementById('settings-save').addEventListener('click', saveSettings);
   document.getElementById('add-unit-btn').addEventListener('click', addUnit);
   document.getElementById('reset-units-btn').addEventListener('click', resetUnits);
+
+  document.getElementById('theme-toggle-btn').addEventListener('click', toggleTheme);
 
   document.getElementById('settings-share').addEventListener('click', openShareModal);
   document.getElementById('share-cancel').addEventListener('click', closeShareModal);
@@ -61,8 +64,6 @@ async function init() {
     btn.addEventListener('click', () => setTab(btn.dataset.tab));
   });
 
-  // Порядок важен: сначала восстановить токен и инициализировать GIS,
-  // потом повесить UI, чтобы кнопка сразу показала «подключён» при наличии токена.
   restoreToken();
   initGoogleDrive();
   setupSyncModal();
