@@ -1,18 +1,30 @@
-const CACHE = 'shopping-list-v11';
+const CACHE = 'shopping-list-v12';
 
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
-  './app.js',
   './manifest.json',
-  './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
   './icons/icon-180.png',
   './icons/favicon.png',
   './icons/icon-share.png',
+  './icons/icon-setting.png',
+  './js/config.js',
+  './js/state.js',
+  './js/utils.js',
+  './js/storage.js',
+  './js/units.js',
+  './js/data.js',
+  './js/dishes-list.js',
+  './js/dish-modal.js',
+  './js/shopping.js',
+  './js/settings.js',
+  './js/share.js',
+  './js/views.js',
+  './js/main.js',
 ];
 
 self.addEventListener('install', (event) => {
