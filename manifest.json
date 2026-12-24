@@ -50,6 +50,8 @@
       "dishCategoryPlaceholder": "Например, Завтраки",
       "ingredientsTitle": "Ингредиенты",
       "addIngredient": "+ Ингредиент",
+      "dishDescriptionLabel": "Описание",
+      "dishDescriptionPlaceholder": "Любые заметки о блюде...",
       "deleteDish": "Удалить блюдо",
 
       "settingsTitle": "Настройки",

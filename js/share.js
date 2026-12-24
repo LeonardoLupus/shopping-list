@@ -151,6 +151,7 @@ export function importDishes(data) {
       id: uuid(),
       name: imported.name.trim(),
       category: typeof imported.category === 'string' ? imported.category.trim() : '',
+      description: typeof imported.description === 'string' ? imported.description.trim() : '',
       multiplier: (typeof imported.multiplier === 'number' && imported.multiplier > 0)
         ? imported.multiplier : 1,
       ingredients: [],

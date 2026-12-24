@@ -18,6 +18,7 @@ export function openDishModal(dish = null) {
       id: dish.id,
       name: dish.name,
       category: dish.category || '',
+      description: dish.description || '',
       ingredients: (dish.ingredients || []).map(i => ({ ...i })),
       multiplier: dishMultiplier(dish),
     };
@@ -26,12 +27,14 @@ export function openDishModal(dish = null) {
       id: uuid(),
       name: '',
       category: '',
+      description: '',
       ingredients: [newIngredient()],
       multiplier: 1,
     };
   }
 
   document.getElementById('dish-name').value = state.editing.name;
+  document.getElementById('dish-description').value = state.editing.description || '';
   document.getElementById('modal-title').textContent = dish
     ? label('dishModalEdit', 'Редактировать блюдо')
     : label('dishModalNew', 'Новое блюдо');
@@ -209,6 +212,7 @@ export function createIngredientRow(ing) {
 export function saveDish() {
   state.editing.name = document.getElementById('dish-name').value.trim();
   state.editing.category = document.getElementById('dish-category').value.trim();
+  state.editing.description = document.getElementById('dish-description').value.trim();
 
   if (!state.editing.name) {
     alert('Введите название блюда');
