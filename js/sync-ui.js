@@ -16,6 +16,7 @@ import {
   resolveSyncConflict,
 } from './sync.js';
 import { renderAll } from './views.js';
+import { t, tPlural } from './i18n.js';
 
 const SYNC_FILE = 'shopping-list.json';
 const AUTH_TIMEOUT_MS = 60000;
@@ -35,18 +36,23 @@ function updateAuthButton() {
   const accountEl = document.getElementById('gdrive-account');
   const authorized = isAuthorized();
 
-  if (btn) {
-    btn.textContent = authorized ? 'Google Drive подключён ✓' : 'Подключить Google Drive';
+  if (btn && !btn.classList.contains('is-loading')) {
+    btn.textContent = authorized
+      ? t('gdriveConnected', null, 'Google Drive connected ✓')
+      : t('gdriveAuth', null, 'Connect Google Drive');
   }
   if (disconnectBtn) {
     disconnectBtn.hidden = !authorized;
+    if (!disconnectBtn.classList.contains('is-loading')) {
+      disconnectBtn.textContent = t('gdriveDisconnect', null, 'Disconnect / change account');
+    }
   }
   if (accountEl) {
     if (authorized) {
       accountEl.hidden = false;
       accountEl.textContent = state.sync.accountEmail
-        ? 'Аккаунт: ' + state.sync.accountEmail
-        : 'Аккаунт: подключён';
+        ? t('gdriveAccountEmail', { email: state.sync.accountEmail }, 'Account: {email}')
+        : t('gdriveAccountConnected', null, 'Account: connected');
     } else {
       accountEl.hidden = true;
       accountEl.textContent = '';
@@ -75,29 +81,30 @@ function clearDriveBusy() {
     if (!el) return;
     el.disabled = false;
     el.classList.remove('is-loading');
-    if (el.dataset.origText) {
-      el.textContent = el.dataset.origText;
-      delete el.dataset.origText;
-    }
+    delete el.dataset.origText;
   });
   updateAuthButton();
+  const saveAll = document.getElementById('gdrive-save-all-btn');
+  if (saveAll) saveAll.textContent = t('gdriveSaveAll', null, 'Save to Drive');
+  const load = document.getElementById('gdrive-load-btn');
+  if (load) load.textContent = t('gdriveLoad', null, 'Load from Drive');
 }
 
 function ensureAuth() {
   if (!isAuthorized()) {
-    alert('Сначала подключите Google Drive (кнопка «Подключить Google Drive»).');
+    alert(t('gdriveAuthFirst', null, 'First connect Google Drive (the “Connect Google Drive” button).'));
     return false;
   }
   return true;
 }
 
 function beginAuthFlow(btn) {
-  setDriveBusy(btn, 'Подключение...');
+  setDriveBusy(btn, t('gdriveConnecting', null, 'Connecting...'));
   if (authTimeoutId) clearTimeout(authTimeoutId);
   authTimeoutId = setTimeout(() => {
     authTimeoutId = null;
     clearDriveBusy();
-    alert('Авторизация не завершена. Попробуйте ещё раз.');
+    alert(t('gdriveAuthTimeout', null, 'Authorization not completed. Try again.'));
   }, AUTH_TIMEOUT_MS);
 }
 
@@ -131,19 +138,27 @@ export function setupSyncModal() {
   const choicePush = document.getElementById('sync-choice-push');
   const choiceCancel = document.getElementById('sync-choice-cancel');
 
+  let lastConflictDetail = null;
+
   function closeChoiceModal() {
     if (choiceModal) choiceModal.hidden = true;
   }
 
+  function renderConflictText(detail) {
+    if (!choiceText || !detail) return;
+    const remoteStr = tPlural('dishesCount', detail.remoteCount || 0);
+    const localStr = tPlural('dishesCount', detail.localCount || 0);
+    const legacy = detail.isLegacy ? t('syncConflictLegacy', null, ' (old format)') : '';
+    choiceText.textContent = t('syncConflictText', {
+      remote: remoteStr + legacy,
+      local: localStr,
+    }, 'Google Drive: {remote}. This app: {local}. What should we do?');
+  }
+
   window.addEventListener('sync:conflict', (e) => {
     const d = e.detail || {};
-    if (choiceText) {
-      const legacyLabel = d.isLegacy ? ' (старый формат)' : '';
-      choiceText.textContent =
-        `В Google Drive есть данные: ${d.remoteCount} блюд${legacyLabel}. ` +
-        `В приложении: ${d.localCount} блюд. ` +
-        `Что сделать?`;
-    }
+    lastConflictDetail = d;
+    renderConflictText(d);
     if (choiceModal) choiceModal.hidden = false;
   });
 
@@ -151,6 +166,14 @@ export function setupSyncModal() {
     const cb = document.getElementById('gdrive-autosync-check');
     if (cb) cb.checked = false;
     updateSyncIndicator();
+  });
+
+  window.addEventListener('language:changed', () => {
+    updateAuthButton();
+    updateSyncIndicator();
+    if (lastConflictDetail && choiceModal && !choiceModal.hidden) {
+      renderConflictText(lastConflictDetail);
+    }
   });
 
   if (choicePull) {
@@ -179,7 +202,7 @@ export function setupSyncModal() {
     finishAuthFlow();
     updateAuthButton();
     updateSyncIndicator();
-    alert('Google Drive подключён!');
+    alert(t('gdriveConnectedAlert', null, 'Google Drive connected!'));
   });
 
   window.addEventListener('gdrive:account', () => {
@@ -195,30 +218,29 @@ export function setupSyncModal() {
   window.addEventListener('gdrive:error', (e) => {
     finishAuthFlow();
     const detail = e.detail || '';
-    // Пользователь сам закрыл окно / отменил — тихо, кнопка просто разблокируется
     if (detail === 'popup_closed_by_user' || detail === 'popup_closed' || detail === 'access_denied') {
       return;
     }
     if (detail === 'missing_drive_scope' || detail === 'insufficient_permissions') {
-      alert('Доступ к Google Drive не был предоставлен. Нажмите «Подключить Google Drive» ещё раз и обязательно отметьте галочку разрешения на доступ к Google Drive.');
+      alert(t('authMissingScopeAlert', null, 'Google Drive access was not granted. Press “Connect Google Drive” again and make sure to check the permission checkbox for Google Drive access.'));
       return;
     }
     if (detail === 'popup_failed_to_open') {
-      alert('Не удалось открыть окно Google. Проверьте, что всплывающие окна не заблокированы.');
+      alert(t('authPopupFailedAlert', null, 'Could not open Google window. Check that pop-ups are not blocked.'));
       return;
     }
     if (detail === 'not_initialized') {
-      alert('Google Drive не инициализирован. Проверьте clientId в manifest.json.');
+      alert(t('authNotInitializedAlert', null, 'Google Drive is not initialized. Check clientId in manifest.json.'));
       return;
     }
-    alert('Ошибка авторизации Google Drive: ' + detail);
+    alert(t('authGenericErrorAlert', { detail }, 'Google Drive authorization error: {detail}'));
   });
 
   const authBtn = document.getElementById('gdrive-auth-btn');
   if (authBtn) {
     authBtn.addEventListener('click', () => {
       if (isAuthorized()) {
-        alert('Google Drive уже подключён. Чтобы сменить аккаунт, нажмите «Отключить / сменить аккаунт».');
+        alert(t('gdriveAlreadyConnected', null, 'Google Drive is already connected. To change account, press “Disconnect / change account”.'));
         return;
       }
       beginAuthFlow(authBtn);
@@ -230,9 +252,9 @@ export function setupSyncModal() {
   if (disconnectBtn) {
     disconnectBtn.addEventListener('click', async () => {
       if (!isAuthorized()) return;
-      if (!confirm('Отключить Google Drive? Автосинхронизация будет выключена.')) return;
+      if (!confirm(t('gdriveDisconnectConfirm', null, 'Disconnect Google Drive? Auto-sync will be turned off.'))) return;
 
-      setDriveBusy(disconnectBtn, 'Отключение...');
+      setDriveBusy(disconnectBtn, t('gdriveDisconnecting', null, 'Disconnecting...'));
 
       state.sync.enabled = false;
       state.sync.pending = false;
@@ -252,7 +274,7 @@ export function setupSyncModal() {
       const autosyncCheck = document.getElementById('gdrive-autosync-check');
       if (autosyncCheck) autosyncCheck.checked = false;
 
-      alert('Google Drive отключён. Теперь можно подключить другой аккаунт.');
+      alert(t('gdriveDisconnectedAlert', null, 'Google Drive disconnected. You can now connect another account.'));
     });
   }
 
@@ -262,7 +284,7 @@ export function setupSyncModal() {
     autosyncCheck.addEventListener('change', () => {
       if (autosyncCheck.checked && !isAuthorized()) {
         autosyncCheck.checked = false;
-        alert('Сначала подключите Google Drive.');
+        alert(t('gdriveConnectFirst', null, 'First connect Google Drive.'));
         return;
       }
       state.sync.enabled = autosyncCheck.checked;
@@ -278,7 +300,7 @@ export function setupSyncModal() {
   if (saveAllBtn) {
     saveAllBtn.addEventListener('click', async () => {
       if (!ensureAuth()) return;
-      setDriveBusy(saveAllBtn, 'Сохранение...');
+      setDriveBusy(saveAllBtn, t('gdriveSaving', null, 'Saving...'));
       try {
         const now = new Date().toISOString();
         state.meta.updatedAt = now;
@@ -295,11 +317,11 @@ export function setupSyncModal() {
         save();
         clearDriveBusy();
         updateSyncIndicator();
-        alert('Данные сохранены в Google Drive.');
+        alert(t('gdriveDataSaved', null, 'Data saved to Google Drive.'));
       } catch (err) {
         clearDriveBusy();
         updateSyncIndicator();
-        alert('Ошибка: ' + err.message);
+        alert(t('gdriveErrorPrefix', { message: err.message }, 'Error: {message}'));
       }
     });
   }
@@ -308,7 +330,7 @@ export function setupSyncModal() {
   if (loadBtn) {
     loadBtn.addEventListener('click', async () => {
       if (!ensureAuth()) return;
-      setDriveBusy(loadBtn, 'Загрузка...');
+      setDriveBusy(loadBtn, t('gdriveLoading', null, 'Loading...'));
       try {
         const folderId = await ensureFolder();
         const fileId = await findFile(folderId, SYNC_FILE);
@@ -348,12 +370,12 @@ export function setupSyncModal() {
         clearDriveBusy();
 
         if (!loadedData) {
-          alert('В папке Drive пока нет файлов для загрузки (ни shopping-list.json, ни старых dishes.json / settings.json).');
+          alert(t('gdriveNoFiles', null, 'There are no files to load in the Drive folder (neither shopping-list.json nor old dishes.json / settings.json).'));
           return;
         }
 
-        if (!confirm('Загрузить данные из Google Drive? Текущие блюда и настройки будут заменены.')) return;
-        setDriveBusy(loadBtn, 'Загрузка...');
+        if (!confirm(t('gdriveLoadConfirm', null, 'Load data from Google Drive? Current dishes and settings will be replaced.'))) return;
+        setDriveBusy(loadBtn, t('gdriveLoading', null, 'Loading...'));
 
         if (Array.isArray(loadedData.dishes)) state.dishes = loadedData.dishes;
         if (Array.isArray(loadedData.units)) state.units = loadedData.units;
@@ -371,11 +393,11 @@ export function setupSyncModal() {
         renderAll();
         clearDriveBusy();
         updateSyncIndicator();
-        alert('Данные загружены из Google Drive.');
+        alert(t('gdriveDataLoaded', null, 'Data loaded from Google Drive.'));
       } catch (err) {
         clearDriveBusy();
         updateSyncIndicator();
-        alert('Ошибка: ' + err.message);
+        alert(t('gdriveErrorPrefix', { message: err.message }, 'Error: {message}'));
       }
     });
   }

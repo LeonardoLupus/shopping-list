@@ -1,10 +1,14 @@
-const CACHE = 'shopping-list-v27';
+const CACHE = 'shopping-list-v29';
 
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
   './manifest.json',
+  './locales/languages.json',
+  './locales/en.json',
+  './locales/ru.json',
+  './locales/de.json',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
@@ -22,6 +26,7 @@ const ASSETS = [
   './js/units.js',
   './js/data.js',
   './js/ui-config.js',
+  './js/i18n.js',
   './js/theme.js',
   './js/gdrive.js',
   './js/sync.js',
@@ -55,7 +60,10 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
 
-  if (new URL(req.url).pathname.endsWith('/manifest.json')) {
+  const path = new URL(req.url).pathname;
+  const isNetworkFirst = path.endsWith('/manifest.json') || path.includes('/locales/');
+
+  if (isNetworkFirst) {
     event.respondWith(
       fetch(req).then((resp) => {
         if (resp.ok) {

@@ -2,6 +2,7 @@
 import { state } from './state.js';
 import { load } from './storage.js';
 import { loadUiConfig, applyUiConfig } from './ui-config.js';
+import { initI18n, applyTranslations, setLanguage } from './i18n.js';
 import { applyTheme, toggleTheme } from './theme.js';
 import { renderAll, setTab } from './views.js';
 import {
@@ -24,7 +25,9 @@ import { initSync } from './sync.js';
 async function init() {
   await loadUiConfig();
   load();
+  await initI18n();
   applyUiConfig();
+  applyTranslations();
   applyTheme(state.theme || 'light');
 
   document.getElementById('add-dish-btn').addEventListener('click', () => openDishModal());
@@ -39,6 +42,13 @@ async function init() {
   document.getElementById('reset-units-btn').addEventListener('click', resetUnits);
 
   document.getElementById('theme-toggle-btn').addEventListener('click', toggleTheme);
+
+  const langSelect = document.getElementById('language-select');
+  if (langSelect) {
+    langSelect.addEventListener('change', (e) => {
+      setLanguage(e.target.value);
+    });
+  }
 
   document.getElementById('settings-share').addEventListener('click', openShareModal);
   document.getElementById('share-cancel').addEventListener('click', closeShareModal);
@@ -62,6 +72,11 @@ async function init() {
 
   document.querySelectorAll('.tabbar button').forEach(btn => {
     btn.addEventListener('click', () => setTab(btn.dataset.tab));
+  });
+
+  window.addEventListener('language:changed', () => {
+    applyTheme(state.theme || 'light');
+    renderAll();
   });
 
   restoreToken();

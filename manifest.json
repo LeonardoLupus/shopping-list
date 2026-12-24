@@ -1,14 +1,14 @@
 {
-  "name": "Список покупок",
-  "short_name": "Покупки",
-  "description": "Помощник для составления списка покупок по блюдам",
+  "name": "Shopping List",
+  "short_name": "Shopping List",
+  "description": "Helper for making a shopping list from dishes",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#f5f7fa",
   "theme_color": "#2f855a",
-  "lang": "ru",
+  "lang": "en",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
@@ -18,7 +18,7 @@
   "x-ui": {
     "googleDrive": {
       "clientId": "552987363192-2lbodke1vbi8odtk0kv33t87qp3mj18i.apps.googleusercontent.com",
-      "folderName": "Список покупок"
+      "folderName": "Shopping List"
     },
     "colors": {
       "bg": "#f5f7fa",
@@ -62,58 +62,6 @@
       "lightModeIcon": "icons/icon-light_mode.png",
       "favicon": "icons/favicon.png",
       "appleTouchIcon": "icons/icon-180.png"
-    },
-    "labels": {
-      "appTitle": "Список покупок",
-      "tabDishes": "Блюда",
-      "tabShopping": "Покупки",
-      "addDish": "+ Добавить блюдо",
-      "save": "Сохранить",
-      "backAria": "Назад",
-      "settingsAria": "Настройки",
-      "shareAria": "Поделиться",
-
-      "dishModalNew": "Новое блюдо",
-      "dishModalEdit": "Редактировать блюдо",
-      "dishNameLabel": "Название блюда",
-      "dishNamePlaceholder": "Например, Блины",
-      "dishCategoryLabel": "Категория",
-      "dishCategoryPlaceholder": "Например, Завтраки",
-      "ingredientsTitle": "Ингредиенты",
-      "addIngredient": "+ Ингредиент",
-      "dishDescriptionLabel": "Описание",
-      "dishDescriptionPlaceholder": "Любые заметки о блюде...",
-      "deleteDish": "Удалить блюдо",
-
-      "settingsTitle": "Настройки",
-      "themeTitle": "Цветовая тема",
-      "themeLabel": "Тема оформления",
-      "themeToggleToDark": "Переключить на тёмную тему",
-      "themeToggleToLight": "Переключить на светлую тему",
-      "unitsTitle": "Единицы измерения",
-      "unitsHint": "Единица либо <b>базовая</b> (например, «г»), либо равна некоторому количеству другой единицы (например, «кг» = 1000 «г»). Так задаются правила перевода.",
-      "addUnit": "+ Добавить единицу",
-      "resetUnits": "Сбросить к стандартным",
-
-      "syncTitle": "Синхронизация",
-      "syncAria": "Синхронизация",
-      "syncHint": "Синхронизация с Google Drive сохраняет ваши блюда и настройки в личном облаке. Данные можно перенести на другое устройство или восстановить, если что-то потеряется.",
-      "shareTitle": "Поделиться",
-      "shareHint": "Экспорт сохраняет JSON-файл. Импорт блюд пропускает точные дубликаты (то же название и тот же состав) и добавляет суффикс «(2)» к блюдам с тем же названием, но другим составом. Импорт настроек заменяет текущие единицы.",
-      "shareUnitsTitle": "Настройки (единицы)",
-      "exportUnits": "Экспорт настроек (единиц)",
-      "importUnits": "Импорт настроек (единиц)",
-      "shareDishesTitle": "Блюда",
-      "exportDishes": "Экспорт блюд",
-      "importDishes": "Импорт блюд",
-
-      "emptyNoDishes": "Пока нет блюд. Нажмите «Добавить блюдо».",
-      "emptyShoppingEmpty": "Список пуст. Добавьте блюда с ингредиентами.",
-      "emptyShoppingNoneSelected": "Нет выбранных блюд. Отметьте галочками на вкладке «Блюда».",
-      "emptyShoppingNoIngredients": "У выбранных блюд нет ингредиентов.",
-      "selectAll": "Выбрать всё",
-      "selectedOfTotal": "Выбрано {n} из {total}",
-      "noCategory": "Без категории"
     }
   }
 }

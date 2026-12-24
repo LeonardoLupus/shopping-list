@@ -1,7 +1,8 @@
 // ---------- Управление цветовой темой ----------
 import { state } from './state.js';
 import { save } from './storage.js';
-import { uiConfig, label } from './ui-config.js';
+import { uiConfig } from './ui-config.js';
+import { t } from './i18n.js';
 
 const LIGHT_DEFAULTS = {
   bg: '#f5f7fa',
@@ -110,12 +111,12 @@ export function updateThemeToggleUI(themeOverride) {
 
   if (theme === 'dark') {
     icon.src = lightIcon;
-    const text = label('themeToggleToLight', 'Переключить на светлую тему');
+    const text = t('themeToggleToLight', null, 'Switch to light theme');
     btn.setAttribute('aria-label', text);
     btn.title = text;
   } else {
     icon.src = darkIcon;
-    const text = label('themeToggleToDark', 'Переключить на тёмную тему');
+    const text = t('themeToggleToDark', null, 'Switch to dark theme');
     btn.setAttribute('aria-label', text);
     btn.title = text;
   }

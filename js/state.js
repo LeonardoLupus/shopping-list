@@ -7,6 +7,7 @@ export const state = {
   units: [],
   activeTab: 'dishes',
   theme: 'light',
+  language: null,
 
   // Метаданные синхронизации
   meta: {

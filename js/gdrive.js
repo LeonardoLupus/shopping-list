@@ -1,6 +1,7 @@
 // ---------- Google Drive интеграция ----------
 import { state } from './state.js';
 import { uiConfig } from './ui-config.js';
+import { t } from './i18n.js';
 
 const DRIVE_API = 'https://www.googleapis.com/drive/v3/files';
 const UPLOAD_API = 'https://www.googleapis.com/upload/drive/v3/files';
@@ -18,7 +19,7 @@ function getClientId() {
 }
 
 function getFolderName() {
-  return (uiConfig.googleDrive?.folderName || 'Список покупок').trim() || 'Список покупок';
+  return (uiConfig.googleDrive?.folderName || 'Shopping List').trim() || 'Shopping List';
 }
 
 export function isAuthorized() {
@@ -86,13 +87,13 @@ export function initGoogleDrive() {
   gisInitPromise = (async () => {
     const clientId = getClientId();
     if (!clientId) {
-      console.warn('Google Drive: не задан clientId в manifest.json (x-ui.googleDrive)');
+      console.warn('Google Drive: clientId is not set in manifest.json (x-ui.googleDrive)');
       gisInitPromise = null;
       return false;
     }
     const ok = await waitForGis();
     if (!ok) {
-      console.warn('Google Drive: Google Identity Services не загрузился');
+      console.warn('Google Drive: Google Identity Services failed to load');
       gisInitPromise = null;
       return false;
     }
@@ -105,12 +106,10 @@ export function initGoogleDrive() {
           dispatchAuthError(resp.error);
           return;
         }
-        // Проверяем, что пользователь отметил разрешение на Google Drive.
-        // Если галочку сняли, Google выдаёт токен без drive.file.
         const grantedScope = resp.scope || '';
         const grantedList = grantedScope.split(/\s+/).filter(Boolean);
         if (!grantedList.includes(DRIVE_SCOPE)) {
-          console.error('Google Drive: scope drive.file не выдан. Granted:', grantedScope);
+          console.error('Google Drive: drive.file scope not granted. Granted:', grantedScope);
           clearStoredToken();
           dispatchAuthError('missing_drive_scope');
           return;
@@ -130,9 +129,6 @@ export function initGoogleDrive() {
         });
       },
       error_callback: (err) => {
-        // Вызывается, когда попап закрыт пользователем до завершения,
-        // или не удалось открыть окно. В отличие от callback, здесь приходит
-        // объект вида { type: 'popup_closed' | 'popup_failed_to_open' | ... }
         console.error('Google Drive GIS error:', err);
         const type = (err && err.type) || 'popup_error';
         dispatchAuthError(type);
@@ -195,7 +191,7 @@ function parseDriveErrorBody(text) {
 }
 
 async function driveFetch(url, options = {}) {
-  if (!accessToken) throw new Error('Нет access token');
+  if (!accessToken) throw new Error(t('gdriveNoToken', null, 'No access token'));
   const headers = {
     ...options.headers,
     'Authorization': `Bearer ${accessToken}`,
@@ -205,7 +201,7 @@ async function driveFetch(url, options = {}) {
   if (resp.status === 401) {
     clearStoredToken();
     window.dispatchEvent(new CustomEvent('gdrive:expired'));
-    throw new Error('Токен Google Drive истёк. Нажмите «Подключить Google Drive» заново.');
+    throw new Error(t('gdriveTokenExpired', null, 'Google Drive token expired. Press “Connect Google Drive” again.'));
   }
 
   if (resp.status === 403) {
@@ -221,15 +217,18 @@ async function driveFetch(url, options = {}) {
       /insufficient/i.test(msg);
     if (isScopeIssue) {
       clearStoredToken();
-      throw new Error('Нет доступа к Google Drive. Подключите Google Drive заново и разрешите доступ к файлам.');
+      throw new Error(t('gdriveNoAccess', null, 'No access to Google Drive. Connect Google Drive again and allow file access.'));
     }
-    throw new Error(`Drive API 403: ${msg || text}`);
+    throw new Error(t('gdriveApi403', { message: msg || text }, 'Drive API 403: {message}'));
   }
 
   if (!resp.ok) {
     const text = await resp.text();
     const parsed = parseDriveErrorBody(text);
-    throw new Error(`Drive API ${resp.status}: ${parsed?.message || text}`);
+    throw new Error(t('gdriveApiError', {
+      status: resp.status,
+      message: parsed?.message || text,
+    }, 'Drive API {status}: {message}'));
   }
   return resp;
 }

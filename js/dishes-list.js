@@ -1,16 +1,16 @@
 // ---------- Список блюд ----------
 import { state } from './state.js';
-import { el, normalizeName, plural } from './utils.js';
+import { el, normalizeName } from './utils.js';
 import { save, saveData } from './storage.js';
 import { isDishSelected, dishMultiplier } from './data.js';
 import { openDishModal } from './dish-modal.js';
-import { label, labelT } from './ui-config.js';
+import { t } from './i18n.js';
 
 export function createDishCard(dish) {
   const count = (dish.ingredients || []).length;
   const summary = count
-    ? `${count} ${plural(count, 'ингредиент', 'ингредиента', 'ингредиентов')}`
-    : 'без ингредиентов';
+    ? t('ingredientsCount', { count }, '{count} ingredients')
+    : t('dishNoIngredients', null, 'no ingredients');
   const selected = isDishSelected(dish.id);
   const mult = dishMultiplier(dish);
 
@@ -23,7 +23,7 @@ export function createDishCard(dish) {
     type: 'checkbox',
     class: 'dish-check',
     checked: selected,
-    'aria-label': `Включить «${dish.name}» в список покупок`,
+    'aria-label': t('dishCheckAria', { name: dish.name }, 'Include “{name}” in shopping list'),
     onchange: (e) => {
       if (e.target.checked) delete state.excludedDishes[dish.id];
       else state.excludedDishes[dish.id] = true;
@@ -49,7 +49,7 @@ export function createDishCard(dish) {
     min: '0.01',
     step: 'any',
     value: String(mult),
-    'aria-label': `Количество порций для «${dish.name}»`,
+    'aria-label': t('dishMultiplierAria', { name: dish.name }, 'Portion multiplier for “{name}”'),
     onfocus: (e) => e.target.select(),
     oninput: (e) => {
       const raw = e.target.value;
@@ -83,9 +83,9 @@ export function createDishCard(dish) {
 
 function selectAllText(selected, total) {
   if (selected === total || selected === 0) {
-    return label('selectAll', 'Выбрать всё');
+    return t('selectAll', null, 'Select all');
   }
-  return labelT('selectedOfTotal', 'Выбрано {n} из {total}', { n: selected, total });
+  return t('selectedOfTotal', { n: selected, total }, 'Selected {n} of {total}');
 }
 
 export function refreshSelectionCheckboxes() {
@@ -120,7 +120,7 @@ export function renderDishes() {
 
   if (!state.dishes.length) {
     list.append(el('p', { class: 'empty' },
-      label('emptyNoDishes', 'Пока нет блюд. Нажмите «Добавить блюдо».')));
+      t('emptyNoDishes', null, 'No dishes yet. Tap “Add dish”.')));
     return;
   }
 
@@ -179,6 +179,7 @@ export function renderDishes() {
     const groupSelected = group.dishes.filter(d => isDishSelected(d.id)).length;
     const groupTotal = group.dishes.length;
     const collapsed = !!state.collapsedCategories[group.norm];
+    const groupName = group.name || t('noCategory', null, 'No category');
 
     const groupEl = el('div', {
       class: 'dish-group' + (collapsed ? ' collapsed' : ''),
@@ -187,7 +188,7 @@ export function renderDishes() {
     const groupCb = el('input', {
       type: 'checkbox',
       class: 'dish-group-check',
-      'aria-label': `Включить категорию «${group.name || 'Без категории'}»`,
+      'aria-label': t('dishGroupToggleAria', { category: groupName }, 'Include category “{category}”'),
       onchange: (e) => {
         if (e.target.checked) {
           for (const d of group.dishes) delete state.excludedDishes[d.id];
@@ -215,7 +216,7 @@ export function renderDishes() {
       },
     },
       el('span', { class: 'dish-group-arrow' }, '▾'),
-      el('span', { class: 'dish-group-name' }, group.name || label('noCategory', 'Без категории')),
+      el('span', { class: 'dish-group-name' }, groupName),
       el('span', { class: 'dish-group-count' }, `(${groupTotal})`),
     );
 

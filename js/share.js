@@ -5,6 +5,7 @@ import { saveData } from './storage.js';
 import { getUnit, validateUnits } from './units.js';
 import { recipesEqual } from './data.js';
 import { renderAll } from './views.js';
+import { t } from './i18n.js';
 
 export function openShareModal() {
   document.getElementById('share-modal').hidden = false;
@@ -34,10 +35,10 @@ export function handleFileInput(e) {
       const data = JSON.parse(reader.result);
       cb(data);
     } catch (err) {
-      alert('Не удалось прочитать JSON: ' + err.message);
+      alert(t('jsonParseError', { message: err.message }, 'Failed to read JSON: {message}'));
     }
   };
-  reader.onerror = () => alert('Не удалось прочитать файл.');
+  reader.onerror = () => alert(t('fileReadError', null, 'Failed to read file.'));
   reader.readAsText(file);
 }
 
@@ -63,7 +64,7 @@ export function exportDishes() {
 
 export function importUnits(data) {
   if (!data || !Array.isArray(data.units)) {
-    alert('Файл не похож на экспорт настроек: нет поля "units".');
+    alert(t('importUnitsNotExport', null, 'File does not look like settings export: no "units" field.'));
     return;
   }
 
@@ -82,13 +83,13 @@ export function importUnits(data) {
   }
 
   if (!units.length) {
-    alert('В файле нет валидных единиц.');
+    alert(t('importUnitsNoValid', null, 'No valid units in file.'));
     return;
   }
 
   const err = validateUnits(units);
   if (err) {
-    alert('Ошибка в файле настроек: ' + err);
+    alert(t('importUnitsFileError', { error: err }, 'Settings file error: {error}'));
     return;
   }
 
@@ -101,24 +102,26 @@ export function importUnits(data) {
   const newIds = new Set(units.map(u => u.id));
   const lostIds = [...usageCount.keys()].filter(id => !newIds.has(id));
 
-  let msg = `Импортировать настройки единиц?\n\n`;
-  msg += `Единиц в файле: ${units.length}\n`;
+  let msg = t('importUnitsConfirmTitle', null, 'Import unit settings?') + '\n\n';
+  msg += t('importUnitsCount', { count: units.length }, 'Units in file: {count}') + '\n';
   if (data.units.length !== units.length) {
-    msg += `Пропущено некорректных записей: ${data.units.length - units.length}\n`;
+    msg += t('importUnitsSkipped', { count: data.units.length - units.length }, 'Skipped invalid entries: {count}') + '\n';
   }
 
   if (lostIds.length) {
-    msg += `\n⚠ Единицы, которые используются в блюдах, но отсутствуют в файле:\n`;
+    msg += '\n' + t('importUnitsLostWarning', null, '⚠ Units used in dishes but missing in file:') + '\n';
     for (const id of lostIds.slice(0, 5)) {
       const existing = getUnit(id);
       const label = existing ? existing.label : id;
-      msg += `• ${label} (используется в ${usageCount.get(id)} ингр.)\n`;
+      msg += t('importUnitsLostItem', { label, count: usageCount.get(id) }, '• {label} (used in {count} ingredients)') + '\n';
     }
-    if (lostIds.length > 5) msg += `... и ещё ${lostIds.length - 5}\n`;
-    msg += `\nИнгредиенты с этими единицами не будут учитываться в списке покупок.\n`;
+    if (lostIds.length > 5) {
+      msg += t('importUnitsLostMore', { count: lostIds.length - 5 }, '... and {count} more') + '\n';
+    }
+    msg += '\n' + t('importUnitsLostNote', null, 'Ingredients with these units will not be counted in the shopping list.') + '\n';
   }
 
-  msg += `\nТекущие настройки будут заменены.`;
+  msg += '\n' + t('importUnitsWillReplace', null, 'Current settings will be replaced.');
   if (!confirm(msg)) return;
 
   state.units = units;
@@ -126,12 +129,12 @@ export function importUnits(data) {
   closeShareModal();
   document.getElementById('settings-modal').hidden = true;
   renderAll();
-  alert(`Загружено ${units.length} единиц.`);
+  alert(t('importUnitsLoaded', { count: units.length }, 'Loaded {count} units.'));
 }
 
 export function importDishes(data) {
   if (!data || !Array.isArray(data.dishes)) {
-    alert('Файл не похож на экспорт блюд: нет поля "dishes".');
+    alert(t('importDishesNotExport', null, 'File does not look like dishes export: no "dishes" field.'));
     return;
   }
 
@@ -204,19 +207,21 @@ export function importDishes(data) {
   document.getElementById('settings-modal').hidden = true;
   renderAll();
 
-  let msg = `Импорт блюд завершён.\n\n`;
-  msg += `Добавлено: ${stats.added}\n`;
-  msg += `Добавлено с переименованием: ${stats.renamed}\n`;
-  msg += `Пропущено (точные дубликаты): ${stats.skipped}`;
-  if (stats.invalid) msg += `\nНекорректных записей: ${stats.invalid}`;
+  let msg = t('importDishesDone', null, 'Dish import complete.') + '\n\n';
+  msg += t('importDishesAdded', { count: stats.added }, 'Added: {count}') + '\n';
+  msg += t('importDishesRenamed', { count: stats.renamed }, 'Added with rename: {count}') + '\n';
+  msg += t('importDishesSkipped', { count: stats.skipped }, 'Skipped (exact duplicates): {count}');
+  if (stats.invalid) {
+    msg += '\n' + t('importDishesInvalid', { count: stats.invalid }, 'Invalid entries: {count}');
+  }
   if (stats.unknownUnits) {
-    msg += `\n\n⚠ Ингредиентов с неизвестными единицами: ${stats.unknownUnits}\n`;
-    msg += `Они не учитываются в списке покупок. Импортируйте настройки единиц или создайте нужные единицы в настройках.`;
+    msg += '\n\n' + t('importDishesUnknownUnits', { count: stats.unknownUnits },
+      '⚠ Ingredients with unknown units: {count}\nThey are not counted in the shopping list. Import unit settings or create the needed units in settings.');
   }
   if (renamedNames.length) {
-    msg += `\n\nПереименованы:\n${renamedNames.slice(0, 10).join('\n')}`;
+    msg += '\n\n' + t('importDishesRenamedList', { list: renamedNames.slice(0, 10).join('\n') }, 'Renamed:\n{list}');
     if (renamedNames.length > 10) {
-      msg += `\n... и ещё ${renamedNames.length - 10}`;
+      msg += '\n' + t('importDishesMore', { count: renamedNames.length - 10 }, '... and {count} more');
     }
   }
 

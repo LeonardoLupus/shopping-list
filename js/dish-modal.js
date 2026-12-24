@@ -1,11 +1,11 @@
 // ---------- Модалка блюда ----------
 import { state } from './state.js';
 import { el, uuid } from './utils.js';
-import { save, saveData } from './storage.js';
+import { saveData } from './storage.js';
 import { getUnit } from './units.js';
 import { findSuggestions, bestUnit, findCategorySuggestions, dishMultiplier } from './data.js';
 import { renderAll } from './views.js';
-import { label } from './ui-config.js';
+import { t } from './i18n.js';
 
 export function newIngredient() {
   const defaultId = getUnit('g') ? 'g' : (state.units[0]?.id || '');
@@ -36,8 +36,8 @@ export function openDishModal(dish = null) {
   document.getElementById('dish-name').value = state.editing.name;
   document.getElementById('dish-description').value = state.editing.description || '';
   document.getElementById('modal-title').textContent = dish
-    ? label('dishModalEdit', 'Редактировать блюдо')
-    : label('dishModalNew', 'Новое блюдо');
+    ? t('dishModalEdit', null, 'Edit dish')
+    : t('dishModalNew', null, 'New dish');
   document.getElementById('delete-dish-btn').hidden = !dish;
 
   setupCategoryAutocomplete();
@@ -73,7 +73,7 @@ export function createIngredientRow(ing) {
   const nameInput = el('input', {
     class: 'ing-name',
     type: 'text',
-    placeholder: 'Ингредиент',
+    placeholder: t('ingredientPlaceholder', null, 'Ingredient'),
     value: ing.name || '',
     autocomplete: 'off',
     autocapitalize: 'off',
@@ -116,7 +116,7 @@ export function createIngredientRow(ing) {
     inputmode: 'decimal',
     min: '0',
     step: 'any',
-    placeholder: 'Кол-во',
+    placeholder: t('amountPlaceholder', null, 'Amount'),
     value: ing.amount ?? '',
     oninput: (e) => { ing.amount = e.target.value; },
   });
@@ -139,7 +139,7 @@ export function createIngredientRow(ing) {
   const removeBtn = el('button', {
     class: 'remove-row',
     type: 'button',
-    'aria-label': 'Удалить ингредиент',
+    'aria-label': t('removeIngredientAria', null, 'Remove ingredient'),
     onclick: () => {
       state.editing.ingredients = state.editing.ingredients.filter(x => x.id !== ing.id);
       row.remove();
@@ -215,7 +215,7 @@ export function saveDish() {
   state.editing.description = document.getElementById('dish-description').value.trim();
 
   if (!state.editing.name) {
-    alert('Введите название блюда');
+    alert(t('dishNameRequired', null, 'Enter dish name'));
     return;
   }
 
@@ -245,7 +245,8 @@ export function saveDish() {
 
 export function deleteDish() {
   if (!state.editing) return;
-  if (!confirm(`Удалить блюдо «${state.editing.name || 'без названия'}»?`)) return;
+  const name = state.editing.name || t('dishUntitled', null, 'untitled');
+  if (!confirm(t('deleteDishConfirm', { name }, 'Delete dish “{name}”?'))) return;
   delete state.excludedDishes[state.editing.id];
   state.dishes = state.dishes.filter(d => d.id !== state.editing.id);
   saveData();

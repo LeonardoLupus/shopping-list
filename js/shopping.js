@@ -3,7 +3,7 @@ import { state } from './state.js';
 import { el, round2 } from './utils.js';
 import { save } from './storage.js';
 import { aggregate, formatAmount, isDishSelected } from './data.js';
-import { label } from './ui-config.js';
+import { t } from './i18n.js';
 
 export function renderShopping() {
   const list = document.getElementById('shopping-list');
@@ -13,12 +13,12 @@ export function renderShopping() {
   if (!items.length) {
     let msg;
     if (state.dishes.length === 0) {
-      msg = label('emptyShoppingEmpty', 'Список пуст. Добавьте блюда с ингредиентами.');
+      msg = t('emptyShoppingEmpty', null, 'The list is empty. Add dishes with ingredients.');
     } else {
       const selectedCount = state.dishes.filter(d => isDishSelected(d.id)).length;
       msg = selectedCount === 0
-        ? label('emptyShoppingNoneSelected', 'Нет выбранных блюд. Отметьте галочками на вкладке «Блюда».')
-        : label('emptyShoppingNoIngredients', 'У выбранных блюд нет ингредиентов.');
+        ? t('emptyShoppingNoneSelected', null, 'No dishes selected. Check dishes on the “Dishes” tab.')
+        : t('emptyShoppingNoIngredients', null, 'Selected dishes have no ingredients.');
     }
     list.append(el('p', { class: 'empty' }, msg));
     return;
@@ -49,7 +49,7 @@ export function renderShopping() {
     if (item.mixed) {
       li.append(el('span', {
         class: 'badge',
-        title: 'Ингредиент указан в разных единицах. Сложить без плотности нельзя.',
+        title: t('mixedUnitsTooltip', null, 'Ingredient is specified in different units. Cannot sum without density.'),
       }, '⚠'));
     }
 

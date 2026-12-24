@@ -4,14 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#2f855a">
-  <meta name="description" content="Помощник для составления списка покупок по блюдам">
+  <meta name="description" content="Helper for making a shopping list from dishes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="Покупки">
+  <meta name="apple-mobile-web-app-title" content="Shopping List">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="icons/favicon.png" data-img="favicon">
   <link rel="apple-touch-icon" href="icons/icon-180.png" data-img="appleTouchIcon">
-  <title>Список покупок</title>
+  <title>Shopping List</title>
   <link rel="stylesheet" href="styles.css">
   <script src="https://accounts.google.com/gsi/client" async defer
           onload="window.dispatchEvent(new Event('gis:loaded'))"></script>
@@ -19,13 +19,13 @@
 <body>
   <header class="app-header">
     <button id="sync-btn" class="icon-btn header-btn header-btn-left" type="button"
-            aria-label="Синхронизация" data-label-aria="syncAria">
+            aria-label="Synchronization" data-label-aria="syncAria">
       <img src="icons/icon-user.png" alt="" data-img="userIcon">
       <span id="sync-indicator" class="sync-indicator-badge" hidden></span>
     </button>
-    <span data-label="appTitle">Список покупок</span>
+    <span data-label="appTitle">Shopping List</span>
     <button id="settings-btn" class="icon-btn header-btn" type="button"
-            aria-label="Настройки" data-label-aria="settingsAria">
+            aria-label="Settings" data-label-aria="settingsAria">
       <img src="icons/icon-setting.png" alt="" class="settings-icon" data-img="settingsIcon">
     </button>
   </header>
@@ -33,7 +33,7 @@
   <main>
     <section id="dishes-view">
       <div id="dishes-list"></div>
-      <button id="add-dish-btn" class="primary" type="button" data-label="addDish">+ Добавить блюдо</button>
+      <button id="add-dish-btn" class="primary" type="button" data-label="addDish">+ Add dish</button>
     </section>
 
     <section id="shopping-view" hidden>
@@ -42,8 +42,8 @@
   </main>
 
   <nav class="tabbar">
-    <button type="button" data-tab="dishes" class="active" data-label="tabDishes">Блюда</button>
-    <button type="button" data-tab="shopping" data-label="tabShopping">Покупки</button>
+    <button type="button" data-tab="dishes" class="active" data-label="tabDishes">Dishes</button>
+    <button type="button" data-tab="shopping" data-label="tabShopping">Shopping</button>
   </nav>
 
   <!-- Модалка блюда -->
@@ -51,38 +51,38 @@
     <div class="modal-content">
       <header class="modal-header">
         <button id="modal-cancel" class="icon-btn" type="button"
-                aria-label="Назад" data-label-aria="backAria">←</button>
-        <h2 id="modal-title">Блюдо</h2>
-        <button id="modal-save" class="primary" type="button" data-label="save">Сохранить</button>
+                aria-label="Back" data-label-aria="backAria">←</button>
+        <h2 id="modal-title" data-label="dishModalNew">New dish</h2>
+        <button id="modal-save" class="primary" type="button" data-label="save">Save</button>
       </header>
       <div class="modal-body">
         <label class="field">
-          <span data-label="dishNameLabel">Название блюда</span>
-          <input id="dish-name" type="text" placeholder="Например, Блины"
+          <span data-label="dishNameLabel">Dish name</span>
+          <input id="dish-name" type="text" placeholder="For example, Pancakes"
                  autocomplete="off" data-label-placeholder="dishNamePlaceholder">
         </label>
 
         <div class="field">
-          <span data-label="dishCategoryLabel">Категория</span>
+          <span data-label="dishCategoryLabel">Category</span>
           <div class="category-wrap">
-            <input id="dish-category" type="text" placeholder="Например, Завтраки"
+            <input id="dish-category" type="text" placeholder="For example, Breakfast"
                    autocomplete="off" data-label-placeholder="dishCategoryPlaceholder">
           </div>
         </div>
 
         <div class="field">
-          <span data-label="dishDescriptionLabel">Описание</span>
+          <span data-label="dishDescriptionLabel">Description</span>
           <textarea id="dish-description" rows="3"
-                    placeholder="Любые заметки о блюде..."
+                    placeholder="Any notes about the dish..."
                     data-label-placeholder="dishDescriptionPlaceholder"></textarea>
         </div>
 
-        <h3 class="section-title" data-label="ingredientsTitle">Ингредиенты</h3>
+        <h3 class="section-title" data-label="ingredientsTitle">Ingredients</h3>
         <div id="ingredients-list"></div>
         <button id="add-ingredient-btn" class="secondary" type="button"
-                data-label="addIngredient">+ Ингредиент</button>
+                data-label="addIngredient">+ Ingredient</button>
         <button id="delete-dish-btn" class="danger" type="button" hidden
-                data-label="deleteDish">Удалить блюдо</button>
+                data-label="deleteDish">Delete dish</button>
       </div>
     </div>
   </div>
@@ -92,32 +92,38 @@
     <div class="modal-content">
       <header class="modal-header">
         <button id="settings-cancel" class="icon-btn" type="button"
-                aria-label="Назад" data-label-aria="backAria">←</button>
-        <h2 data-label="settingsTitle">Настройки</h2>
+                aria-label="Back" data-label-aria="backAria">←</button>
+        <h2 data-label="settingsTitle">Settings</h2>
         <button id="settings-share" class="icon-btn" type="button"
-                aria-label="Поделиться" data-label-aria="shareAria">
+                aria-label="Share" data-label-aria="shareAria">
           <img src="icons/icon-share.png" alt="" data-img="shareIcon">
         </button>
-        <button id="settings-save" class="primary" type="button" data-label="save">Сохранить</button>
+        <button id="settings-save" class="primary" type="button" data-label="save">Save</button>
       </header>
       <div class="modal-body">
-        <h3 class="section-title" data-label="themeTitle">Цветовая тема</h3>
+        <h3 class="section-title" data-label="languageTitle">Language</h3>
+        <div class="language-setting">
+          <span class="language-label" data-label="languageLabel">Interface language</span>
+          <select id="language-select" class="language-select" data-label-aria="languageLabel"></select>
+        </div>
+
+        <h3 class="section-title" data-label="themeTitle">Color theme</h3>
         <div class="theme-setting">
-          <span class="theme-label" data-label="themeLabel">Тема оформления</span>
-          <button id="theme-toggle-btn" class="theme-toggle-btn" type="button" aria-label="Переключить тему">
+          <span class="theme-label" data-label="themeLabel">Theme</span>
+          <button id="theme-toggle-btn" class="theme-toggle-btn" type="button" aria-label="Toggle theme">
             <img id="theme-toggle-icon" class="theme-toggle-icon" src="icons/icon-dark_mode.png" alt="">
           </button>
         </div>
 
-        <h3 class="section-title" data-label="unitsTitle">Единицы измерения</h3>
-        <p class="hint" data-label-html="unitsHint">Единица либо <b>базовая</b> (например, «г»),
-          либо равна некоторому количеству другой единицы (например, «кг» = 1000 «г»).
-          Так задаются правила перевода.</p>
+        <h3 class="section-title" data-label="unitsTitle">Units of measurement</h3>
+        <p class="hint" data-label-html="unitsHint">A unit is either <b>base</b> (e.g., «g»),
+          or equal to a certain amount of another unit (e.g., «kg» = 1000 «g»).
+          This defines conversion rules.</p>
         <div id="units-list"></div>
         <button id="add-unit-btn" class="secondary" type="button"
-                data-label="addUnit">+ Добавить единицу</button>
+                data-label="addUnit">+ Add unit</button>
         <button id="reset-units-btn" class="danger" type="button"
-                data-label="resetUnits">Сбросить к стандартным</button>
+                data-label="resetUnits">Reset to defaults</button>
       </div>
     </div>
   </div>
@@ -127,26 +133,26 @@
     <div class="modal-content">
       <header class="modal-header">
         <button id="share-cancel" class="icon-btn" type="button"
-                aria-label="Назад" data-label-aria="backAria">←</button>
-        <h2 data-label="shareTitle">Поделиться</h2>
+                aria-label="Back" data-label-aria="backAria">←</button>
+        <h2 data-label="shareTitle">Share</h2>
       </header>
       <div class="modal-body">
-        <p class="hint" data-label-html="shareHint">Экспорт сохраняет JSON-файл...</p>
+        <p class="hint" data-label-html="shareHint">Export saves a JSON file...</p>
 
-        <h3 class="section-title" data-label="shareUnitsTitle">Настройки (единицы)</h3>
+        <h3 class="section-title" data-label="shareUnitsTitle">Settings (units)</h3>
         <div class="data-actions">
           <button id="export-units-btn" class="secondary" type="button"
-                  data-label="exportUnits">Экспорт настроек (единиц)</button>
+                  data-label="exportUnits">Export settings (units)</button>
           <button id="import-units-btn" class="secondary" type="button"
-                  data-label="importUnits">Импорт настроек (единиц)</button>
+                  data-label="importUnits">Import settings (units)</button>
         </div>
 
-        <h3 class="section-title" data-label="shareDishesTitle">Блюда</h3>
+        <h3 class="section-title" data-label="shareDishesTitle">Dishes</h3>
         <div class="data-actions">
           <button id="export-dishes-btn" class="secondary" type="button"
-                  data-label="exportDishes">Экспорт блюд</button>
+                  data-label="exportDishes">Export dishes</button>
           <button id="import-dishes-btn" class="secondary" type="button"
-                  data-label="importDishes">Импорт блюд</button>
+                  data-label="importDishes">Import dishes</button>
         </div>
       </div>
     </div>
@@ -157,32 +163,35 @@
     <div class="modal-content">
       <header class="modal-header">
         <button id="sync-cancel" class="icon-btn" type="button"
-                aria-label="Назад" data-label-aria="backAria">←</button>
-        <h2 data-label="syncTitle">Синхронизация</h2>
+                aria-label="Back" data-label-aria="backAria">←</button>
+        <h2 data-label="syncTitle">Synchronization</h2>
       </header>
       <div class="modal-body">
         <p class="hint" data-label-html="syncHint">
-          Синхронизация с Google Drive сохраняет ваши блюда и настройки в личном облаке.
-          Данные можно перенести на другое устройство или восстановить, если что-то потеряется.
+          Google Drive sync stores your dishes and settings in your personal cloud.
         </p>
 
         <div class="data-actions">
-          <button id="gdrive-auth-btn" class="secondary" type="button">Подключить Google Drive</button>
-          <button id="gdrive-disconnect-btn" class="secondary secondary-danger" type="button" hidden>Отключить / сменить аккаунт</button>
+          <button id="gdrive-auth-btn" class="secondary" type="button"
+                  data-label="gdriveAuth">Connect Google Drive</button>
+          <button id="gdrive-disconnect-btn" class="secondary secondary-danger" type="button"
+                  data-label="gdriveDisconnect" hidden>Disconnect / change account</button>
         </div>
         <div id="gdrive-account" class="sync-account" hidden></div>
 
         <div class="sync-setting">
           <label class="sync-toggle">
             <input type="checkbox" id="gdrive-autosync-check">
-            <span>Автосинхронизация</span>
+            <span data-label="gdriveAutosyncLabel">Auto-sync</span>
           </label>
-          <div id="sync-status" class="sync-status">Автосинхронизация выключена.</div>
+          <div id="sync-status" class="sync-status" data-label="syncStatusDisabled">Auto-sync is off.</div>
         </div>
 
         <div class="data-actions">
-          <button id="gdrive-save-all-btn" class="secondary" type="button">Сохранить в Drive</button>
-          <button id="gdrive-load-btn" class="secondary" type="button">Загрузить из Drive</button>
+          <button id="gdrive-save-all-btn" class="secondary" type="button"
+                  data-label="gdriveSaveAll">Save to Drive</button>
+          <button id="gdrive-load-btn" class="secondary" type="button"
+                  data-label="gdriveLoad">Load from Drive</button>
         </div>
       </div>
     </div>
@@ -192,16 +201,19 @@
   <div id="sync-choice-modal" class="modal" hidden>
     <div class="modal-content">
       <header class="modal-header">
-        <h2>Синхронизация</h2>
+        <h2 data-label="syncTitle">Synchronization</h2>
       </header>
       <div class="modal-body">
-        <p class="hint" id="sync-choice-text">
-          В Google Drive и в приложении есть разные данные. Что сделать?
+        <p class="hint" id="sync-choice-text" data-label="syncConflictDefaultText">
+          Google Drive and the app have different data. What should we do?
         </p>
         <div class="data-actions">
-          <button id="sync-choice-pull" class="secondary" type="button">Загрузить из Drive</button>
-          <button id="sync-choice-push" class="secondary" type="button">Сохранить локальные в Drive</button>
-          <button id="sync-choice-cancel" class="secondary secondary-danger" type="button">Отмена (выключить автосинхронизацию)</button>
+          <button id="sync-choice-pull" class="secondary" type="button"
+                  data-label="syncChoicePull">Load from Drive</button>
+          <button id="sync-choice-push" class="secondary" type="button"
+                  data-label="syncChoicePush">Save local to Drive</button>
+          <button id="sync-choice-cancel" class="secondary secondary-danger" type="button"
+                  data-label="syncChoiceCancel">Cancel (turn off auto-sync)</button>
         </div>
       </div>
     </div>

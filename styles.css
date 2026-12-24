@@ -543,9 +543,38 @@ html[data-theme="dark"] .modal-header .primary {
   max-height: 100%;
 }
 
-/* Все PNG — чёрные на прозрачном фоне, поэтому в тёмной теме инвертируем */
 html[data-theme="dark"] .theme-toggle-icon {
   filter: invert(1);
+}
+
+/* ---------- Язык ---------- */
+.language-setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  margin-bottom: 8px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.language-label {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.language-select {
+  min-width: 140px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 15px;
 }
 
 /* ---------- Строка ингредиента ---------- */
@@ -669,6 +698,7 @@ html[data-theme="dark"] .theme-toggle-icon {
   margin-left: 8px;
 }
 
+#settings-btn img,
 .settings-btn img {
   width: 22px;
   height: 22px;

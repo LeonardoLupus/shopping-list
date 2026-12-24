@@ -4,6 +4,7 @@ import { save } from './storage.js';
 import { DEFAULT_UNITS } from './config.js';
 import { isAuthorized, saveJsonToDrive, downloadFile, ensureFolder, findFile } from './gdrive.js';
 import { renderAll } from './views.js';
+import { t, getLanguage } from './i18n.js';
 
 const SYNC_FILE = 'shopping-list.json';
 const DEBOUNCE_MS = 2500;
@@ -24,11 +25,14 @@ export function initSync() {
 
   window.addEventListener('gdrive:authorized', () => {
     updateSyncIndicator();
-    // notify: false, потому что UI сам показывает «Google Drive подключён!»
     checkSyncOnStartOrEnable({ notify: false });
   });
 
   window.addEventListener('gdrive:error', () => {
+    updateSyncIndicator();
+  });
+
+  window.addEventListener('language:changed', () => {
     updateSyncIndicator();
   });
 
@@ -152,7 +156,7 @@ async function pushIfNeeded() {
 export async function checkSyncOnStartOrEnable(opts = {}) {
   if (!isAuthorized()) return;
   if (state.sync.isSyncing) return;
-  if (pendingRemote) return; // уже открыто окно выбора конфликта
+  if (pendingRemote) return;
 
   state.sync.isSyncing = true;
   state.sync.lastError = null;
@@ -163,11 +167,10 @@ export async function checkSyncOnStartOrEnable(opts = {}) {
     const localHas = hasLocalData();
     const remoteHas = hasRemoteData(remote);
 
-    // Drive пуст
     if (!remoteHas) {
       if (localHas) {
         await pushLocalToDriveInternal();
-        if (opts.notify) alert('Данные сохранены в Google Drive.');
+        if (opts.notify) alert(t('syncDataSavedToDrive', null, 'Data saved to Google Drive.'));
       } else {
         state.sync.pending = false;
         save();
@@ -175,18 +178,16 @@ export async function checkSyncOnStartOrEnable(opts = {}) {
       return;
     }
 
-    // Локально пусто, в Drive есть данные — автоматически загружаем
     if (!localHas) {
       await applyRemoteData(remote, { silent: true });
       state.sync.lastSyncAt = new Date().toISOString();
       state.sync.pending = false;
       state.sync.lastError = null;
       save();
-      if (opts.notify) alert('Данные загружены из Google Drive.');
+      if (opts.notify) alert(t('syncDataLoadedFromDrive', null, 'Data loaded from Google Drive.'));
       return;
     }
 
-    // Оба набора есть и совпадают
     if (dataEqual(remote)) {
       if (remote._isLegacy) {
         await pushLocalToDriveInternal();
@@ -199,7 +200,6 @@ export async function checkSyncOnStartOrEnable(opts = {}) {
       return;
     }
 
-    // Оба есть и различаются — спрашиваем пользователя
     pendingRemote = remote;
     const detail = {
       localCount: state.dishes.length,
@@ -223,7 +223,6 @@ export async function resolveSyncConflict(choice) {
   pendingRemote = null;
 
   if (choice === 'cancel') {
-    // Отмена: выключаем автосинхронизацию, чтобы ничего не перетереть
     state.sync.enabled = false;
     save();
     window.dispatchEvent(new CustomEvent('sync:autosync-disabled'));
@@ -240,10 +239,10 @@ export async function resolveSyncConflict(choice) {
       state.sync.pending = false;
       state.sync.lastError = null;
       save();
-      alert('Данные загружены из Google Drive.');
+      alert(t('syncDataLoadedFromDrive', null, 'Data loaded from Google Drive.'));
     } catch (e) {
       state.sync.lastError = e.message;
-      alert('Ошибка: ' + e.message);
+      alert(t('syncErrorPrefix', { message: e.message }, 'Error: {message}'));
     } finally {
       state.sync.isSyncing = false;
       updateSyncIndicator();
@@ -256,10 +255,10 @@ export async function resolveSyncConflict(choice) {
     updateSyncIndicator();
     try {
       await pushLocalToDriveInternal();
-      alert('Локальные данные сохранены в Google Drive.');
+      alert(t('syncLocalSavedToDrive', null, 'Local data saved to Google Drive.'));
     } catch (e) {
       state.sync.lastError = e.message;
-      alert('Ошибка: ' + e.message);
+      alert(t('syncErrorPrefix', { message: e.message }, 'Error: {message}'));
     } finally {
       state.sync.isSyncing = false;
       updateSyncIndicator();
@@ -280,7 +279,6 @@ async function syncFromRemoteIfNewer() {
     if (!remote) return;
 
     if (remote._isLegacy) {
-      // Старый формат: подтягиваем только если локально пусто
       if (!hasLocalData()) {
         await applyRemoteData(remote, { silent: true });
         state.sync.lastSyncAt = new Date().toISOString();
@@ -323,15 +321,14 @@ async function applyRemoteData(remote, opts = {}) {
 
     if (!opts.silent && !remoteAppliedThisSession) {
       remoteAppliedThisSession = true;
-      alert('Данные загружены из Google Drive.');
+      alert(t('syncDataLoadedFromDrive', null, 'Data loaded from Google Drive.'));
     }
 
-    // Старый формат после загрузки сразу конвертируем в единый файл
     if (remote._isLegacy) {
       try {
         await pushLocalToDriveInternal();
       } catch (e) {
-        console.warn('Не удалось сконвертировать старый формат в shopping-list.json:', e);
+        console.warn('Failed to convert legacy format to shopping-list.json:', e);
       }
     }
   } finally {
@@ -348,7 +345,6 @@ async function fetchRemoteData() {
     return JSON.parse(text);
   }
 
-  // Фолбэк на старый формат
   const dishesId = await findFile(folderId, 'dishes.json');
   const settingsId = await findFile(folderId, 'settings.json');
   if (!dishesId && !settingsId) return null;
@@ -416,25 +412,25 @@ export function updateSyncIndicator() {
 
 function syncStatusText() {
   if (!state.sync.enabled) {
-    return 'Автосинхронизация выключена.';
+    return t('syncStatusDisabled', null, 'Auto-sync is off.');
   }
   if (!isAuthorized()) {
-    return 'Подключите Google Drive для синхронизации.';
+    return t('syncStatusConnect', null, 'Connect Google Drive for synchronization.');
   }
   if (state.sync.isSyncing) {
-    return 'Синхронизация...';
+    return t('syncStatusSyncing', null, 'Syncing...');
   }
   if (state.sync.lastError) {
-    return 'Ошибка: ' + state.sync.lastError;
+    return t('syncStatusError', { message: state.sync.lastError }, 'Error: {message}');
   }
   if (state.sync.pending) {
-    return 'Есть несохранённые изменения. Скоро синхронизируется.';
+    return t('syncStatusPending', null, 'There are unsaved changes. Syncing soon.');
   }
   if (state.sync.lastSyncAt) {
     const d = new Date(state.sync.lastSyncAt);
-    return 'Синхронизировано: ' + d.toLocaleString('ru');
+    return t('syncStatusSynced', { date: d.toLocaleString(getLanguage()) }, 'Synced: {date}');
   }
-  return 'Готово к синхронизации.';
+  return t('syncStatusReady', null, 'Ready to sync.');
 }
 
 export function triggerSyncNow() {

@@ -1,15 +1,21 @@
 // ---------- Модалка настроек: управление единицами ----------
 import { state } from './state.js';
-import { el, uuid, plural } from './utils.js';
-import { save, saveData } from './storage.js';
+import { el, uuid } from './utils.js';
+import { saveData } from './storage.js';
 import { DEFAULT_UNITS } from './config.js';
 import { validateUnits, countUnitUsages } from './units.js';
 import { renderAll } from './views.js';
+import { t, populateLanguageSelect } from './i18n.js';
 import { updateThemeToggleUI } from './theme.js';
+
+window.addEventListener('language:changed', () => {
+  if (state.editingUnits) renderUnits();
+});
 
 export function openSettingsModal() {
   state.editingUnits = state.units.map(u => ({ ...u }));
   renderUnits();
+  populateLanguageSelect(document.getElementById('language-select'));
   updateThemeToggleUI();
   document.getElementById('settings-modal').hidden = false;
 }
@@ -31,7 +37,7 @@ function createUnitRow(unit) {
   const labelInput = el('input', {
     class: 'unit-label',
     type: 'text',
-    placeholder: 'Название',
+    placeholder: t('unitLabelPlaceholder', null, 'Name'),
     value: unit.label || '',
     oninput: (e) => { unit.label = e.target.value; },
   });
@@ -68,13 +74,13 @@ function createUnitRow(unit) {
     },
   });
 
-  const noneOpt = el('option', { value: '' }, '— базовая');
+  const noneOpt = el('option', { value: '' }, t('unitBaseNone', null, '— base'));
   if (!unit.baseId) noneOpt.selected = true;
   baseSelect.append(noneOpt);
 
   for (const u of state.editingUnits) {
     if (u.id === unit.id) continue;
-    const opt = el('option', { value: u.id }, u.label || '(без названия)');
+    const opt = el('option', { value: u.id }, u.label || t('unitNoName', null, '(no name)'));
     if (u.id === unit.baseId) opt.selected = true;
     baseSelect.append(opt);
   }
@@ -84,21 +90,22 @@ function createUnitRow(unit) {
   const removeBtn = el('button', {
     class: 'remove-row',
     type: 'button',
-    'aria-label': 'Удалить единицу',
+    'aria-label': t('removeUnitAria', null, 'Delete unit'),
     onclick: () => {
       if (unit.builtin) return;
 
       const dependents = state.editingUnits.filter(u => u.baseId === unit.id);
       if (dependents.length) {
-        alert(`Нельзя удалить: на «${unit.label}» ссылаются другие единицы: ` +
-              dependents.map(u => u.label || '(без названия)').join(', '));
+        alert(t('unitCannotDeleteDependents', {
+          label: unit.label || t('unitNoName', null, '(no name)'),
+          dependents: dependents.map(u => u.label || t('unitNoName', null, '(no name)')).join(', '),
+        }, 'Cannot delete: other units reference “{label}”: {dependents}'));
         return;
       }
 
       const usages = countUnitUsages(unit.id);
       if (usages > 0) {
-        alert(`Нельзя удалить: единица используется в ${usages} ` +
-              plural(usages, 'ингредиенте', 'ингредиентах', 'ингредиентах') + '.');
+        alert(t('unitCannotDeleteUsed', { count: usages }, 'Cannot delete: unit is used in {count} ingredients.'));
         return;
       }
 
@@ -145,10 +152,8 @@ export function saveSettings() {
 }
 
 export function resetUnits() {
-  const ok = confirm(
-    'Сбросить единицы к стандартным? Все ваши единицы будут удалены. ' +
-    'Блюда, где использовались удалённые единицы, перестанут учитываться в списке покупок.'
-  );
+  const ok = confirm(t('resetUnitsConfirm', null,
+    'Reset units to defaults? All your units will be removed. Dishes that used removed units will no longer be counted in the shopping list.'));
   if (!ok) return;
   state.editingUnits = DEFAULT_UNITS.map(u => ({ ...u }));
   renderUnits();
