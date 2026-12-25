@@ -1,5 +1,10 @@
 {
   "appTitle": "Список покупок",
+  "unit_pcs": "шт",
+  "unit_g": "г",
+  "unit_kg": "кг",
+  "unit_ml": "мл",
+  "unit_l": "л",
   "tabDishes": "Блюда",
   "tabShopping": "Покупки",
   "addDish": "+ Добавить блюдо",

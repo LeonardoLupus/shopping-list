@@ -2,7 +2,7 @@
 import { state } from './state.js';
 import { el, uuid } from './utils.js';
 import { saveData } from './storage.js';
-import { getUnit } from './units.js';
+import { getUnit, getUnitLabel } from './units.js';
 import { findSuggestions, bestUnit, findCategorySuggestions, dishMultiplier } from './data.js';
 import { renderAll } from './views.js';
 import { t } from './i18n.js';
@@ -129,7 +129,7 @@ export function createIngredientRow(ing) {
     },
   });
   for (const u of state.units) {
-    const opt = el('option', { value: u.id }, u.label);
+    const opt = el('option', { value: u.id }, getUnitLabel(u));
     if (u.id === ing.unit) opt.selected = true;
     unitSelect.append(opt);
   }
@@ -168,7 +168,7 @@ export function createIngredientRow(ing) {
         },
       },
         entry.name,
-        unitObj ? el('span', { class: 'sugg-hint' }, unitObj.label) : null,
+        unitObj ? el('span', { class: 'sugg-hint' }, getUnitLabel(unitObj)) : null,
       );
       suggestionsEl.append(li);
     }

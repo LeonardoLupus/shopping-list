@@ -1,5 +1,10 @@
 {
   "appTitle": "Shopping List",
+  "unit_pcs": "pcs",
+  "unit_g": "g",
+  "unit_kg": "kg",
+  "unit_ml": "ml",
+  "unit_l": "l",
   "tabDishes": "Dishes",
   "tabShopping": "Shopping",
   "addDish": "+ Add dish",

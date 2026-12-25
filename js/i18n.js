@@ -56,9 +56,10 @@ export async function initI18n() {
 
   let lang = state.language;
   if (!lang || !availableLanguages.some(l => l.code === lang)) {
-    const nav = (navigator.language || 'en').slice(0, 2).toLowerCase();
-    lang = availableLanguages.some(l => l.code === nav) ? nav : fallbackLang;
-    if (!availableLanguages.some(l => l.code === lang)) lang = fallbackLang;
+    lang = fallbackLang;
+  }
+  if (!availableLanguages.some(l => l.code === lang)) {
+    lang = (availableLanguages[0] && availableLanguages[0].code) || fallbackLang;
   }
 
   await setLanguage(lang, {

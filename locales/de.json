@@ -1,5 +1,10 @@
 {
   "appTitle": "Einkaufsliste",
+  "unit_pcs": "Stk.",
+  "unit_g": "g",
+  "unit_kg": "kg",
+  "unit_ml": "ml",
+  "unit_l": "l",
   "tabDishes": "Gerichte",
   "tabShopping": "Einkauf",
   "addDish": "+ Gericht hinzufügen",

@@ -88,14 +88,25 @@ function hasRemoteData(remote) {
   return false;
 }
 
+function normalizeUnitsForCompare(units) {
+  return (Array.isArray(units) ? units : [])
+    .map(u => ({
+      id: u && u.id,
+      baseId: (u && u.baseId) || null,
+      factor: u && u.factor,
+      builtin: !!(u && u.builtin),
+      label: (u && u.builtin) ? '' : ((u && u.label) || ''),
+    }))
+    .sort((a, b) => String(a.id).localeCompare(String(b.id)));
+}
+
 function dataEqual(remote) {
   try {
     const localDishes = JSON.stringify(state.dishes);
     const remoteDishes = JSON.stringify(remote.dishes || []);
     if (localDishes !== remoteDishes) return false;
-    const localUnits = JSON.stringify(state.units);
-    const remoteUnits = JSON.stringify(remote.units || []);
-    return localUnits === remoteUnits;
+    return JSON.stringify(normalizeUnitsForCompare(state.units)) ===
+           JSON.stringify(normalizeUnitsForCompare(remote.units || []));
   } catch (e) {
     return false;
   }

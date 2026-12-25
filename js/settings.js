@@ -3,7 +3,7 @@ import { state } from './state.js';
 import { el, uuid } from './utils.js';
 import { saveData } from './storage.js';
 import { DEFAULT_UNITS } from './config.js';
-import { validateUnits, countUnitUsages } from './units.js';
+import { validateUnits, countUnitUsages, getUnitLabel } from './units.js';
 import { renderAll } from './views.js';
 import { t, populateLanguageSelect } from './i18n.js';
 import { updateThemeToggleUI } from './theme.js';
@@ -38,7 +38,8 @@ function createUnitRow(unit) {
     class: 'unit-label',
     type: 'text',
     placeholder: t('unitLabelPlaceholder', null, 'Name'),
-    value: unit.label || '',
+    value: unit.builtin ? getUnitLabel(unit) : (unit.label || ''),
+    disabled: !!unit.builtin,
     oninput: (e) => { unit.label = e.target.value; },
   });
 
@@ -80,7 +81,7 @@ function createUnitRow(unit) {
 
   for (const u of state.editingUnits) {
     if (u.id === unit.id) continue;
-    const opt = el('option', { value: u.id }, u.label || t('unitNoName', null, '(no name)'));
+    const opt = el('option', { value: u.id }, getUnitLabel(u) || t('unitNoName', null, '(no name)'));
     if (u.id === unit.baseId) opt.selected = true;
     baseSelect.append(opt);
   }
@@ -97,8 +98,8 @@ function createUnitRow(unit) {
       const dependents = state.editingUnits.filter(u => u.baseId === unit.id);
       if (dependents.length) {
         alert(t('unitCannotDeleteDependents', {
-          label: unit.label || t('unitNoName', null, '(no name)'),
-          dependents: dependents.map(u => u.label || t('unitNoName', null, '(no name)')).join(', '),
+          label: getUnitLabel(unit) || t('unitNoName', null, '(no name)'),
+          dependents: dependents.map(u => getUnitLabel(u) || t('unitNoName', null, '(no name)')).join(', '),
         }, 'Cannot delete: other units reference “{label}”: {dependents}'));
         return;
       }
@@ -119,9 +120,10 @@ function createUnitRow(unit) {
     removeBtn.style.visibility = 'hidden';
   }
 
-  return el('div', { class: 'unit-row' },
+  const row = el('div', { class: 'unit-row' },
     labelInput, baseSelect, factorInput, removeBtn
   );
+  return row;
 }
 
 export function addUnit() {

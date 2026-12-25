@@ -1,8 +1,21 @@
 // ---------- Единицы измерения ----------
 import { state } from './state.js';
+import { t } from './i18n.js';
 
 export function getUnit(id) {
   return state.units.find(u => u.id === id) || null;
+}
+
+export function getUnitLabel(unit) {
+  if (!unit) return '';
+  if (unit.builtin) {
+    return t('unit_' + unit.id, null, unit.label || unit.id);
+  }
+  return unit.label || '';
+}
+
+export function getUnitLabelById(id) {
+  return getUnitLabel(getUnit(id));
 }
 
 export function getRootId(unitId) {
@@ -28,15 +41,18 @@ export function getFactorToRoot(unitId) {
 export function validateUnits(units) {
   const seenLabels = new Set();
   for (const u of units) {
-    const label = (u.label || '').trim().toLowerCase();
-    if (!label) return 'Есть единица без названия.';
-    if (seenLabels.has(label)) return `Дублируется название единицы: «${u.label}».`;
+    const displayLabel = getUnitLabel(u);
+    const label = displayLabel.trim().toLowerCase();
+    if (!label) return t('unitNoLabel', null, 'There is a unit without a name.');
+    if (seenLabels.has(label)) {
+      return t('unitDuplicateLabel', { label: displayLabel }, 'Duplicate unit name: “{label}”.');
+    }
     seenLabels.add(label);
   }
 
   for (const u of units) {
     if (u.baseId && !(u.factor > 0)) {
-      return `Единица «${u.label}»: коэффициент должен быть больше 0.`;
+      return t('unitFactorPositive', { label: getUnitLabel(u) || u.id }, 'Unit “{label}”: factor must be greater than 0.');
     }
   }
 
@@ -47,11 +63,13 @@ export function validateUnits(units) {
     let guard = 0;
     while (cur.baseId && guard++ < 100) {
       if (visited.has(cur.baseId)) {
-        return `Циклическая зависимость у единицы «${u.label}».`;
+        return t('unitCycle', { label: getUnitLabel(u) || u.id }, 'Cyclic dependency in unit “{label}”.');
       }
       visited.add(cur.baseId);
       cur = units.find(x => x.id === cur.baseId);
-      if (!cur) return `Единица «${u.label}» ссылается на несуществующую базовую.`;
+      if (!cur) {
+        return t('unitMissingBase', { label: getUnitLabel(u) || u.id }, 'Unit “{label}” references a missing base unit.');
+      }
     }
   }
 

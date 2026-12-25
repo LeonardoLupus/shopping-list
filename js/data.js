@@ -1,7 +1,7 @@
 // ---------- Агрегация, автодополнение, сравнение рецептов ----------
 import { state } from './state.js';
 import { normalizeName, round2, uuid } from './utils.js';
-import { getUnit, getRootId, getFactorToRoot } from './units.js';
+import { getUnit, getRootId, getFactorToRoot, getUnitLabel } from './units.js';
 
 export function isDishSelected(dishId) {
   return !state.excludedDishes[dishId];
@@ -62,16 +62,16 @@ export function formatAmountParts(item) {
   if (rootId === 'g') {
     const kg = getUnit('kg');
     if (kg && getRootId('kg') === 'g' && getFactorToRoot('kg') === 1000 && a >= 1000) {
-      return { value: String(round2(a / 1000)), unit: kg.label };
+      return { value: String(round2(a / 1000)), unit: getUnitLabel(kg) };
     }
   } else if (rootId === 'ml') {
     const l = getUnit('l');
     if (l && getRootId('l') === 'ml' && getFactorToRoot('l') === 1000 && a >= 1000) {
-      return { value: String(round2(a / 1000)), unit: l.label };
+      return { value: String(round2(a / 1000)), unit: getUnitLabel(l) };
     }
   }
 
-  return { value: String(round2(a)), unit: root ? root.label : rootId };
+  return { value: String(round2(a)), unit: root ? (getUnitLabel(root) || rootId) : rootId };
 }
 
 export function formatAmount(item) {

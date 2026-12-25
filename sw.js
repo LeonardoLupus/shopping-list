@@ -1,4 +1,4 @@
-const CACHE = 'shopping-list-v32';
+const CACHE = 'shopping-list-v35';
 
 const ASSETS = [
   './',

@@ -2,7 +2,7 @@
 import { state } from './state.js';
 import { dateStamp, downloadJson, uuid, normalizeName } from './utils.js';
 import { saveData } from './storage.js';
-import { getUnit, validateUnits } from './units.js';
+import { getUnit, getUnitLabel, validateUnits } from './units.js';
 import { recipesEqual } from './data.js';
 import { renderAll } from './views.js';
 import { t } from './i18n.js';
@@ -112,7 +112,7 @@ export function importUnits(data) {
     msg += '\n' + t('importUnitsLostWarning', null, '⚠ Units used in dishes but missing in file:') + '\n';
     for (const id of lostIds.slice(0, 5)) {
       const existing = getUnit(id);
-      const label = existing ? existing.label : id;
+      const label = existing ? (getUnitLabel(existing) || existing.label || id) : id;
       msg += t('importUnitsLostItem', { label, count: usageCount.get(id) }, '• {label} (used in {count} ingredients)') + '\n';
     }
     if (lostIds.length > 5) {
