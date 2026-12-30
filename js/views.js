@@ -17,6 +17,9 @@ export function setTab(tab) {
   const copyBtn = document.getElementById('copy-btn');
   if (copyBtn) copyBtn.hidden = tab !== 'shopping';
 
+  const infoBtn = document.getElementById('info-btn');
+  if (infoBtn) infoBtn.classList.toggle('shifted', tab === 'shopping');
+
   if (tab === 'shopping') renderShopping();
 }
 

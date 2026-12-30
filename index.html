@@ -28,6 +28,10 @@
             aria-label="Copy shopping list" data-label-aria="copyAria" hidden>
       <img src="icons/icon-copy.png" alt="" data-img="copyIcon">
     </button>
+    <button id="info-btn" class="icon-btn header-btn header-btn-info" type="button"
+            aria-label="Information" data-label-aria="infoAria">
+      <img src="icons/icon-info.png" alt="" data-img="infoIcon">
+    </button>
     <button id="settings-btn" class="icon-btn header-btn" type="button"
             aria-label="Settings" data-label-aria="settingsAria">
       <img src="icons/icon-setting.png" alt="" class="settings-icon" data-img="settingsIcon">
@@ -223,6 +227,33 @@
                   data-label="syncChoicePush">Save local to Drive</button>
           <button id="sync-choice-cancel" class="secondary secondary-danger" type="button"
                   data-label="syncChoiceCancel">Cancel (turn off auto-sync)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модалка «Информация» -->
+  <div id="info-modal" class="modal" hidden>
+    <div class="modal-content">
+      <header class="modal-header">
+        <button id="info-cancel" class="icon-btn" type="button"
+                aria-label="Back" data-label-aria="backAria">←</button>
+        <h2 data-label="infoTitle">About</h2>
+      </header>
+      <div class="modal-body">
+        <h3 class="section-title" data-label="infoUsageTitle">How to use</h3>
+        <div class="info-content" data-label-html="infoUsageHtml"></div>
+
+        <h3 class="section-title" data-label="infoSyncTitle">Google Drive sync</h3>
+        <div class="info-content" data-label-html="infoSyncHtml"></div>
+
+        <h3 class="section-title" data-label="infoLinksTitle">Links</h3>
+        <div class="data-actions">
+          <a id="info-github-link" class="secondary info-link"
+             href="https://github.com/leonardolupus/shopping-list"
+             target="_blank" rel="noopener">
+            <span data-label="infoGithubLabel">Project on GitHub</span>
+          </a>
         </div>
       </div>
     </div>

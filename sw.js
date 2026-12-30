@@ -1,4 +1,4 @@
-const CACHE = 'shopping-list-v35';
+const CACHE = 'shopping-list-v36';
 
 const ASSETS = [
   './',
@@ -20,6 +20,7 @@ const ASSETS = [
   './icons/icon-user.png',
   './icons/icon-dark_mode.png',
   './icons/icon-light_mode.png',
+  './icons/icon-info.png',
   './js/config.js',
   './js/state.js',
   './js/utils.js',

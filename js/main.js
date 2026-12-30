@@ -44,6 +44,13 @@ async function init() {
 
   document.getElementById('copy-btn').addEventListener('click', copyShoppingListToClipboard);
 
+  document.getElementById('info-btn').addEventListener('click', () => {
+    document.getElementById('info-modal').hidden = false;
+  });
+  document.getElementById('info-cancel').addEventListener('click', () => {
+    document.getElementById('info-modal').hidden = true;
+  });
+
   document.getElementById('theme-toggle-btn').addEventListener('click', toggleTheme);
 
   const langSelect = document.getElementById('language-select');
