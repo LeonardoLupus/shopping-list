@@ -3,6 +3,7 @@ import { state } from './state.js';
 import { el, uuid } from './utils.js';
 import { saveData } from './storage.js';
 import { DEFAULT_UNITS } from './config.js';
+import { openModal, closeModal } from './modal-history.js';
 import { validateUnits, countUnitUsages, getUnitLabel } from './units.js';
 import { renderAll } from './views.js';
 import { t, populateLanguageSelect } from './i18n.js';
@@ -18,11 +19,14 @@ export function openSettingsModal() {
   populateLanguageSelect(document.getElementById('language-select'));
   updateThemeToggleUI();
   document.getElementById('settings-modal').hidden = false;
+  openModal('settings', () => {
+    state.editingUnits = null;
+    document.getElementById('settings-modal').hidden = true;
+  });
 }
 
 export function closeSettingsModal() {
-  state.editingUnits = null;
-  document.getElementById('settings-modal').hidden = true;
+  closeModal('settings');
 }
 
 function renderUnits() {

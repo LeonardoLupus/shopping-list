@@ -1,6 +1,7 @@
 // ---------- UI модалки «Синхронизация» ----------
 import { state } from './state.js';
 import { save } from './storage.js';
+import { openModal, closeModal } from './modal-history.js';
 import {
   authorizeGoogleDrive,
   isAuthorized,
@@ -117,15 +118,18 @@ function finishAuthFlow() {
 }
 
 export function openSyncModal() {
-  document.getElementById('sync-modal').hidden = false;
   updateAuthButton();
   const autosyncCheck = document.getElementById('gdrive-autosync-check');
   if (autosyncCheck) autosyncCheck.checked = !!state.sync.enabled;
   updateSyncIndicator();
+  document.getElementById('sync-modal').hidden = false;
+  openModal('sync', () => {
+    document.getElementById('sync-modal').hidden = true;
+  });
 }
 
 export function closeSyncModal() {
-  document.getElementById('sync-modal').hidden = true;
+  closeModal('sync');
 }
 
 export function setupSyncModal() {
@@ -140,6 +144,7 @@ export function setupSyncModal() {
   const choiceCancel = document.getElementById('sync-choice-cancel');
 
   let lastConflictDetail = null;
+  let pendingChoice = null;
 
   function closeChoiceModal() {
     if (choiceModal) choiceModal.hidden = true;
@@ -160,7 +165,14 @@ export function setupSyncModal() {
     const d = e.detail || {};
     lastConflictDetail = d;
     renderConflictText(d);
-    if (choiceModal) choiceModal.hidden = false;
+    if (!choiceModal) return;
+    choiceModal.hidden = false;
+    openModal('sync-choice', () => {
+      const choice = pendingChoice || 'cancel';
+      pendingChoice = null;
+      // closeChoiceModal();
+      // resolveSyncConflict(choice);
+    });
   });
 
   window.addEventListener('sync:autosync-disabled', () => {
@@ -178,31 +190,27 @@ export function setupSyncModal() {
   });
 
   if (choiceMerge) {
-    choiceMerge.addEventListener('click', async () => {
-      closeChoiceModal();
-      await resolveSyncConflict('merge');
-      updateSyncIndicator();
+    choiceMerge.addEventListener('click', () => {
+      pendingChoice = 'merge';
+      closeModal('sync-choice');
     });
   }
   if (choicePull) {
-    choicePull.addEventListener('click', async () => {
-      closeChoiceModal();
-      await resolveSyncConflict('pull');
-      updateSyncIndicator();
+    choicePull.addEventListener('click', () => {
+      pendingChoice = 'pull';
+      closeModal('sync-choice');
     });
   }
   if (choicePush) {
-    choicePush.addEventListener('click', async () => {
-      closeChoiceModal();
-      await resolveSyncConflict('push');
-      updateSyncIndicator();
+    choicePush.addEventListener('click', () => {
+      pendingChoice = 'push';
+      closeModal('sync-choice');
     });
   }
   if (choiceCancel) {
-    choiceCancel.addEventListener('click', async () => {
-      closeChoiceModal();
-      await resolveSyncConflict('cancel');
-      updateSyncIndicator();
+    choiceCancel.addEventListener('click', () => {
+      pendingChoice = 'cancel';
+      closeModal('sync-choice');
     });
   }
 

@@ -3,6 +3,7 @@ import { state } from './state.js';
 import { el, uuid } from './utils.js';
 import { saveData } from './storage.js';
 import { getUnit, getUnitLabel } from './units.js';
+import { openModal, closeModal } from './modal-history.js';
 import { findSuggestions, bestUnit, findCategorySuggestions, dishMultiplier } from './data.js';
 import { renderAll } from './views.js';
 import { t } from './i18n.js';
@@ -43,11 +44,14 @@ export function openDishModal(dish = null) {
   setupCategoryAutocomplete();
   renderIngredients();
   document.getElementById('dish-modal').hidden = false;
+  openModal('dish', () => {
+    state.editing = null;
+    document.getElementById('dish-modal').hidden = true;
+  });
 }
 
 export function closeDishModal() {
-  state.editing = null;
-  document.getElementById('dish-modal').hidden = true;
+  closeModal('dish');
 }
 
 function renderIngredients() {

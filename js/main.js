@@ -4,7 +4,8 @@ import { load } from './storage.js';
 import { loadUiConfig, applyUiConfig } from './ui-config.js';
 import { initI18n, applyTranslations, setLanguage } from './i18n.js';
 import { applyTheme, toggleTheme } from './theme.js';
-import { renderAll, setTab } from './views.js';
+import { setupInfoModal } from './info.js';
+import { renderAll, setTab, switchTab } from './views.js';
 import {
   openDishModal, closeDishModal, saveDish, deleteDish,
   newIngredient, createIngredientRow,
@@ -26,6 +27,11 @@ import { initSync } from './sync.js';
 async function init() {
   await loadUiConfig();
   load();
+  // Сбрасываем потенциально «застрявший» history.state от прошлой сессии,
+  // чтобы не появлялось лишних шагов при нажатии «Назад».
+  if (history.state && (history.state.__modal || history.state.__tab)) {
+    history.replaceState(null, '');
+  }
   await initI18n();
   applyUiConfig();
   applyTranslations();
@@ -43,13 +49,7 @@ async function init() {
   document.getElementById('reset-units-btn').addEventListener('click', resetUnits);
 
   document.getElementById('copy-btn').addEventListener('click', copyShoppingListToClipboard);
-
-  document.getElementById('info-btn').addEventListener('click', () => {
-    document.getElementById('info-modal').hidden = false;
-  });
-  document.getElementById('info-cancel').addEventListener('click', () => {
-    document.getElementById('info-modal').hidden = true;
-  });
+  setupInfoModal();
 
   document.getElementById('theme-toggle-btn').addEventListener('click', toggleTheme);
 
@@ -81,7 +81,7 @@ async function init() {
   });
 
   document.querySelectorAll('.tabbar button').forEach(btn => {
-    btn.addEventListener('click', () => setTab(btn.dataset.tab));
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
   });
 
   window.addEventListener('language:changed', () => {

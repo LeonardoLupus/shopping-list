@@ -1,5 +1,6 @@
 // ---------- «Поделиться»: экспорт/импорт локальных JSON ----------
 import { state } from './state.js';
+import { openModal, closeModal, closeAllModals } from './modal-history.js';
 import { dateStamp, downloadJson, uuid, normalizeName } from './utils.js';
 import { saveData } from './storage.js';
 import { getUnit, getUnitLabel, validateUnits } from './units.js';
@@ -9,10 +10,13 @@ import { t } from './i18n.js';
 
 export function openShareModal() {
   document.getElementById('share-modal').hidden = false;
+  openModal('share', () => {
+    document.getElementById('share-modal').hidden = true;
+  });
 }
 
 export function closeShareModal() {
-  document.getElementById('share-modal').hidden = true;
+  closeModal('share');
 }
 
 export function pickFile(callback) {
@@ -126,9 +130,8 @@ export function importUnits(data) {
 
   state.units = units;
   saveData();
-  closeShareModal();
-  document.getElementById('settings-modal').hidden = true;
   renderAll();
+  closeAllModals();
   alert(t('importUnitsLoaded', { count: units.length }, 'Loaded {count} units.'));
 }
 
@@ -203,9 +206,8 @@ export function importDishes(data) {
   }
 
   saveData();
-  closeShareModal();
-  document.getElementById('settings-modal').hidden = true;
   renderAll();
+  closeAllModals();
 
   let msg = t('importDishesDone', null, 'Dish import complete.') + '\n\n';
   msg += t('importDishesAdded', { count: stats.added }, 'Added: {count}') + '\n';
